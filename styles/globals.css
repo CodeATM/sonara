@@ -1,0 +1,458 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --background: #fafafa;
+    --foreground: #111827;
+
+    --card: #ffffff;
+    --card-foreground: #111827;
+
+    --popover: #ffffff;
+    --popover-foreground: #111827;
+
+    --primary: #8b5cf6;
+    --primary-foreground: #ffffff;
+
+    --secondary: #f5f5f7;
+    --secondary-foreground: #111827;
+
+    --muted: #f5f5f7;
+    --muted-foreground: #6b7280;
+
+    --accent: #ececf1;
+    --accent-foreground: #7c3aed;
+
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+
+    --success: #10b981;
+    --success-foreground: #ffffff;
+
+    --warning: #f59e0b;
+    --warning-foreground: #ffffff;
+
+    --error: #ef4444;
+    --error-foreground: #ffffff;
+
+    --border: rgba(15, 23, 42, 0.08);
+    --strong-border: rgba(15, 23, 42, 0.12);
+    --input: rgba(15, 23, 42, 0.08);
+    --ring: #8b5cf6;
+    --accent-soft: rgba(139, 92, 246, 0.12);
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-full: 9999px;
+
+    --sidebar-background: #f5f5f7;
+    --sidebar-foreground: #6b7280;
+    --sidebar-primary: #8b5cf6;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #ececf1;
+    --sidebar-accent-foreground: #7c3aed;
+    --sidebar-border: rgba(15, 23, 42, 0.08);
+
+    --chart-1: #8b5cf6;
+    --chart-2: #10b981;
+    --chart-3: #f59e0b;
+    --chart-4: #3b82f6;
+    --chart-5: #ec4899;
+  }
+
+  .dark {
+    --background: #0b0b0d;
+    --foreground: #f4f4f5;
+
+    --card: #141417;
+    --card-foreground: #f4f4f5;
+
+    --popover: #141417;
+    --popover-foreground: #f4f4f5;
+
+    --primary: #8b5cf6;
+    --primary-foreground: #ffffff;
+
+    --secondary: #1b1b20;
+    --secondary-foreground: #f4f4f5;
+
+    --muted: #1b1b20;
+    --muted-foreground: #71717a;
+
+    --accent: #232329;
+    --accent-foreground: #a78bfa;
+
+    --destructive: #f87171;
+    --destructive-foreground: #ffffff;
+
+    --success: #34d399;
+    --success-foreground: #0b0b0d;
+
+    --warning: #fbbf24;
+    --warning-foreground: #0b0b0d;
+
+    --error: #f87171;
+    --error-foreground: #ffffff;
+
+    --border: rgba(255, 255, 255, 0.08);
+    --strong-border: rgba(255, 255, 255, 0.14);
+    --input: rgba(255, 255, 255, 0.08);
+    --ring: #8b5cf6;
+    --accent-soft: rgba(139, 92, 246, 0.16);
+
+    --sidebar-background: #1b1b20;
+    --sidebar-foreground: #a1a1aa;
+    --sidebar-primary: #8b5cf6;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #232329;
+    --sidebar-accent-foreground: #a78bfa;
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+
+    --chart-1: #8b5cf6;
+    --chart-2: #34d399;
+    --chart-3: #fbbf24;
+    --chart-4: #60a5fa;
+    --chart-5: #f472b6;
+  }
+}
+
+@theme {
+  --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+
+  --color-border: var(--border);
+  --color-strong-border: var(--strong-border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar-background);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-full: var(--radius-full);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  
+  html {
+    font-family: var(--font-dm-sans), system-ui, sans-serif;
+    color-scheme: dark light;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    overflow-x: hidden;
+  }
+
+  /* Custom scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--muted-foreground);
+    opacity: 0.2;
+    border-radius: var(--radius-full);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    opacity: 0.4;
+  }
+
+  /* Focus ring styling */
+  *:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Text selection */
+  ::selection {
+    background-color: rgba(139, 92, 246, 0.25);
+    color: var(--foreground);
+  }
+}
+
+/* ─── Auth page animations ──────────────────────────────────────── */
+@keyframes auth-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes auth-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes auth-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes auth-shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-4px); }
+  40%       { transform: translateX(4px); }
+  60%       { transform: translateX(-3px); }
+  80%       { transform: translateX(3px); }
+}
+
+@keyframes auth-orb-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%       { opacity: 0.6; transform: scale(1.08); }
+}
+
+.auth-animate-wordmark {
+  animation: auth-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 0.05s;
+}
+
+.auth-animate-card {
+  animation: auth-scale-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 0.12s;
+}
+
+.auth-animate-field-1 { animation: auth-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 0.18s; }
+.auth-animate-field-2 { animation: auth-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 0.24s; }
+.auth-animate-field-3 { animation: auth-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 0.30s; }
+.auth-animate-field-4 { animation: auth-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 0.36s; }
+.auth-animate-field-5 { animation: auth-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 0.42s; }
+
+.auth-animate-actions {
+  animation: auth-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 0.46s;
+}
+
+.auth-error-shake {
+  animation: auth-shake 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.auth-success-in {
+  animation: auth-scale-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-orb {
+  animation: auth-orb-pulse 8s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.auth-orb-delayed {
+  animation: auth-orb-pulse 10s ease-in-out infinite;
+  animation-delay: -4s;
+  will-change: opacity, transform;
+}
+
+/* ─── App loader animations ─────────────────────────────────────── */
+
+/* Top progress bar sweep */
+@keyframes loader-progress {
+  0%   { transform: translateX(-100%); }
+  40%  { transform: translateX(-20%); }
+  70%  { transform: translateX(-8%); }
+  100% { transform: translateX(0%); }
+}
+
+/* Waveform bar bounce — each bar gets a different delay */
+@keyframes loader-bar {
+  0%, 100% { transform: scaleY(0.25); opacity: 0.4; }
+  50%       { transform: scaleY(1);    opacity: 1;   }
+}
+
+/* Icon container breathe */
+@keyframes loader-breathe {
+  0%, 100% { transform: scale(1);    opacity: 1;    }
+  50%       { transform: scale(1.06); opacity: 0.92; }
+}
+
+/* Outer ring pulse */
+@keyframes loader-ring {
+  0%   { transform: scale(0.85); opacity: 0;   }
+  40%  { opacity: 0.15; }
+  100% { transform: scale(1.5);  opacity: 0;   }
+}
+
+/* Word fade in */
+@keyframes loader-word-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Full screen fade out when done */
+@keyframes loader-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; pointer-events: none; }
+}
+
+.loader-progress-bar {
+  animation: loader-progress 2.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  will-change: transform;
+}
+
+.loader-icon-breathe {
+  animation: loader-breathe 2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.loader-ring {
+  animation: loader-ring 2s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.loader-ring-delayed {
+  animation: loader-ring 2s ease-out infinite;
+  animation-delay: 0.7s;
+  will-change: transform, opacity;
+}
+
+.loader-word-in {
+  animation: loader-word-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 0.3s;
+}
+
+/* Individual waveform bars — 5 bars matching the brand icon paths */
+.loader-wave-1 { animation: loader-bar 1.1s ease-in-out infinite; animation-delay: 0.0s; }
+.loader-wave-2 { animation: loader-bar 1.1s ease-in-out infinite; animation-delay: 0.15s; }
+.loader-wave-3 { animation: loader-bar 1.1s ease-in-out infinite; animation-delay: 0.30s; }
+.loader-wave-4 { animation: loader-bar 1.1s ease-in-out infinite; animation-delay: 0.15s; }
+.loader-wave-5 { animation: loader-bar 1.1s ease-in-out infinite; animation-delay: 0.0s; }
+
+/* ─── Landing page animations ───────────────────────────────────── */
+
+@keyframes lp-fade-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes lp-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes lp-scale-in {
+  from { opacity: 0; transform: scale(0.97) translateY(12px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes lp-dash-flow {
+  from { stroke-dashoffset: 20; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes lp-wave {
+  0%, 100% { transform: scaleY(0.25); opacity: 0.35; }
+  50%       { transform: scaleY(1);   opacity: 0.9; }
+}
+
+@keyframes lp-orb-drift {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+  33%       { transform: translate(-52%, -48%) scale(1.05); opacity: 0.8; }
+  66%       { transform: translate(-48%, -52%) scale(0.97); opacity: 0.5; }
+}
+
+/* Scroll-reveal — sections start invisible, JS adds .lp-visible */
+.lp-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.65s cubic-bezier(0.22,1,0.36,1),
+              transform 0.65s cubic-bezier(0.22,1,0.36,1);
+}
+.lp-reveal.lp-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.lp-reveal-delay-1 { transition-delay: 0.08s; }
+.lp-reveal-delay-2 { transition-delay: 0.16s; }
+.lp-reveal-delay-3 { transition-delay: 0.24s; }
+.lp-reveal-delay-4 { transition-delay: 0.32s; }
+.lp-reveal-delay-5 { transition-delay: 0.40s; }
+
+/* Hero entrance (fires immediately, no scroll needed) */
+.lp-hero-badge  { animation: lp-fade-up 0.6s cubic-bezier(0.22,1,0.36,1) 0.05s both; }
+.lp-hero-h1     { animation: lp-fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.15s both; }
+.lp-hero-sub    { animation: lp-fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.26s both; }
+.lp-hero-cta    { animation: lp-fade-up 0.7s cubic-bezier(0.22,1,0.36,1) 0.36s both; }
+.lp-hero-card   { animation: lp-scale-in 0.75s cubic-bezier(0.22,1,0.36,1) 0.48s both; }
+
+/* Pipeline connector dash animation */
+.lp-dash-animated {
+  stroke-dasharray: 6 6;
+  animation: lp-dash-flow 1.2s linear infinite;
+}
+
+/* Feature card hover lift */
+.lp-feature-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.lp-feature-card:hover {
+  transform: translateY(-2px);
+}
