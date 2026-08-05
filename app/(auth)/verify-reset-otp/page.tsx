@@ -12,7 +12,7 @@ function VerifyResetOtpContent() {
   return (
     <AuthCard
       title="Check your email"
-      description="Enter the 6-digit code we sent you"
+      description="Enter the 6-character code we sent you"
     >
       <OtpVerifyForm email={email} type="password_reset" />
     </AuthCard>

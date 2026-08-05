@@ -16,20 +16,23 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { cn } from "@/lib/utils";
 
 interface ResetPasswordFormProps {
-  /** Short-lived token returned by the verify-OTP step, passed via URL query param */
-  resetToken: string;
+  /** Email the reset code was sent to, passed via URL query params */
+  email: string;
+  /** Verification code from the reset email, passed via URL query params */
+  code: string;
   className?: string;
 }
 
-export function ResetPasswordForm({ resetToken, className }: ResetPasswordFormProps) {
+export function ResetPasswordForm({ email, code, className }: ResetPasswordFormProps) {
   const router = useRouter();
-  const [tokenError, setTokenError] = React.useState(!resetToken);
+  const [tokenError, setTokenError] = React.useState(!email || !code);
   const [success, setSuccess] = React.useState(false);
 
   const {
     register,
     handleSubmit,
     watch,
+    setError,
     formState: { errors },
   } = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
@@ -39,14 +42,24 @@ export function ResetPasswordForm({ resetToken, className }: ResetPasswordFormPr
 
   const resetMutation = useMutation({
     mutationFn: (data: ResetPasswordFormValues) =>
-      AuthService.resetPassword({ resetToken, password: data.password }),
+      AuthService.resetPassword({
+        email,
+        code,
+        newPassword: data.password,
+      }),
     onSuccess: () => {
       setSuccess(true);
       // Brief pause so the user sees the success state, then redirect
       setTimeout(() => router.push("/login"), 2000);
     },
     onError: (error: unknown) => {
-      if (error instanceof ApiError && (error.status === 400 || error.status === 401)) {
+      if (error instanceof ApiError && error.code === "VALIDATION_ERROR") {
+        const body = error.data as { error?: { details?: Record<string, string> } };
+        const message =
+          body?.error?.details?.newPassword ??
+          "There's a problem with your new password.";
+        setError("password", { type: "server", message });
+      } else if (error instanceof ApiError && (error.status === 400 || error.status === 401)) {
         setTokenError(true);
       } else if (error instanceof ApiError && error.status >= 500) {
         toast.error("Something went wrong on our end. Try again.");

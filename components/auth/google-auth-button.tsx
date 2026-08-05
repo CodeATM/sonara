@@ -14,9 +14,10 @@ export function GoogleAuthButton({ mode, className }: GoogleAuthButtonProps) {
 
   const handleClick = () => {
     setIsPending(true);
-    // Redirect to the backend Google OAuth initiation endpoint.
-    // The server sets the session cookie after the OAuth callback completes.
-    window.location.href = `${process.env.NEXT_PUBLIC_API_URL ?? ""}/auth/google`;
+    // Navigate through the same-origin /api proxy: the server sets the
+    // session cookies on THIS origin after the OAuth callback completes, then
+    // redirects the browser back to the dashboard origin.
+    window.location.href = "/api/auth/google?source=dashboard";
   };
 
   return (

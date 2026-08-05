@@ -12,7 +12,7 @@ function VerifyEmailContent() {
   return (
     <AuthCard
       title="Verify your email"
-      description="Enter the 6-digit code we sent to confirm your address"
+      description="Enter the 6-character code we sent to confirm your address"
     >
       <OtpVerifyForm email={email} type="email_verification" />
     </AuthCard>

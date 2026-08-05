@@ -3,19 +3,26 @@ import { z } from "zod";
 export const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
   password: z.string().min(1, "Password is required"),
-  rememberMe: z.boolean().optional().default(false),
 });
 
 export const registerSchema = z
   .object({
-    name: z
+    firstName: z
       .string()
-      .min(2, "Name must be at least 2 characters")
-      .max(80, "Name must be at most 80 characters"),
-    email: z.string().email("Enter a valid email address"),
+      .trim()
+      .min(2, "First name must be at least 2 characters")
+      .max(80, "First name must be at most 80 characters"),
+    lastName: z
+      .string()
+      .trim()
+      .min(2, "Last name must be at least 2 characters")
+      .max(80, "Last name must be at most 80 characters"),
+email: z.string().email("Enter a valid email address"),
     password: z
       .string()
-      .min(8, "Password must be at least 8 characters")
+      .min(8, "Password must be at least 8 characters long")
+      .max(128, "Password must be at most 128 characters long")
+      .regex(/[a-z]/, "Must contain a lowercase letter")
       .regex(/[A-Z]/, "Must contain an uppercase letter")
       .regex(/[0-9]/, "Must contain a number"),
     confirmPassword: z.string(),
@@ -29,19 +36,21 @@ export const forgotPasswordSchema = z.object({
   email: z.string().email("Enter a valid email address"),
 });
 
-/** 6-digit numeric OTP */
+/** 6-character alphanumeric verification code from the ThreadPod identity API */
 export const otpSchema = z.object({
   otp: z
     .string()
-    .length(6, "Enter the 6-digit code")
-    .regex(/^\d{6}$/, "Code must be 6 digits"),
+    .length(6, "Enter the 6-character code")
+    .regex(/^[A-Za-z0-9]{6}$/, "Code must be 6 letters or numbers"),
 });
 
 export const resetPasswordSchema = z
   .object({
-    password: z
+password: z
       .string()
-      .min(8, "Password must be at least 8 characters")
+      .min(8, "Password must be at least 8 characters long")
+      .max(128, "Password must be at most 128 characters long")
+      .regex(/[a-z]/, "Must contain a lowercase letter")
       .regex(/[A-Z]/, "Must contain an uppercase letter")
       .regex(/[0-9]/, "Must contain a number"),
     confirmPassword: z.string(),

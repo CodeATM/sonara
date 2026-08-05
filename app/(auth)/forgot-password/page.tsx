@@ -9,7 +9,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCard
       title="Forgot your password?"
-      description="We'll send a 6-digit code to your email"
+      description="We'll send a 6-character code to your email"
     >
       <ForgotPasswordForm />
     </AuthCard>

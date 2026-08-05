@@ -2,18 +2,34 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
   createdAt: string;
+  isActive: boolean;
+  isVerified: boolean;
+}
+
+export interface AuthSession {
+  id: string;
+  jti: string;
+  clientType: string;
+  deviceName: string | null;
+  expiresAt: string;
+}
+
+export interface LoginResult {
+  user: AuthUser;
+  session: AuthSession;
+  verificationRequired: boolean;
 }
 
 export interface LoginCredentials {
   email: string;
   password: string;
-  rememberMe?: boolean;
 }
 
 export interface RegisterPayload {
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
 }
@@ -22,23 +38,23 @@ export interface ForgotPasswordPayload {
   email: string;
 }
 
-/** Sent when the user submits the OTP from a forgot-password or email-verify email */
+/** Sent when the user submits the code from a forgot-password or email-verify email */
 export interface VerifyOtpPayload {
   email: string;
-  otp: string;
-  /** Distinguishes the purpose of the OTP so the backend can route accordingly */
+  code: string;
+  /** Distinguishes the purpose so the client can call the right identity endpoint */
   type: "password_reset" | "email_verification";
 }
 
-/** Returned by verifyOtp for password-reset flow — opaque short-lived token */
+/** Returned by verifyOtp for password-reset flow — not used by the ThreadPod API */
 export interface VerifyOtpResult {
   resetToken: string;
 }
 
 export interface ResetPasswordPayload {
-  /** Short-lived token returned by the verify-OTP step */
-  resetToken: string;
-  password: string;
+  email: string;
+  code: string;
+  newPassword: string;
 }
 
 export interface ResendOtpPayload {

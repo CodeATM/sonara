@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 
 /**
- * Auth routes — unauthenticated access allowed, authenticated users redirected away.
+ * Guest-only auth routes — unauthenticated access allowed, authenticated users
+ * redirected away. The verification pages (`/verify-email`,
+ * `/verify-reset-otp`) are intentionally NOT listed here: the email-verification
+ * prompt is part of the register/login flow while the user is already
+ * authenticated (the backend just set the session cookies), so those pages must
+ * stay reachable regardless of session state.
  */
 const AUTH_ROUTES = [
   "/login",
   "/register",
   "/forgot-password",
-  "/verify-reset-otp",
-  "/verify-email",
   "/reset-password",
 ];
 
@@ -16,10 +19,14 @@ const AUTH_ROUTES = [
  * Protected route prefixes — these require an active session.
  * Everything NOT in this list is treated as public (including unknown routes
  * so that Next.js can render its own 404 page instead of redirecting).
+ *
+ * NOTE: The session cookie name must match exactly what the backend sets via
+ * the /api proxy rewrite. Check browser DevTools → Application → Cookies to
+ * confirm the cookie name after a successful login, then update SESSION_COOKIE.
  */
 const PROTECTED_PREFIXES = ["/dashboard"];
 
-function isAuthRoute(pathname: string): boolean {
+function isGuestRoute(pathname: string): boolean {
   return AUTH_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
@@ -40,6 +47,12 @@ function isPublicAsset(pathname: string): boolean {
   );
 }
 
+/**
+ * The dashboard's session is the httpOnly `tp_access_token` cookie set by the
+ * ThreadPod backend through the same-origin /api/* proxy rewrite.
+ */
+const SESSION_COOKIE = "tp_access_token";
+
 export function middleware(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
 
@@ -48,11 +61,11 @@ export function middleware(request: NextRequest): NextResponse {
     return NextResponse.next();
   }
 
-  const sessionCookie = request.cookies.get("session");
+  const sessionCookie = request.cookies.get(SESSION_COOKIE);
   const hasSession = Boolean(sessionCookie?.value);
 
-  // Authenticated user on an auth page → send to dashboard
-  if (isAuthRoute(pathname) && hasSession) {
+  // Authenticated user on a guest-only auth page → send to dashboard
+  if (isGuestRoute(pathname) && hasSession) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 

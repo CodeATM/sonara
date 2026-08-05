@@ -13,7 +13,6 @@ import * as AuthService from "@/services/auth";
 import { ApiError } from "@/services/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordInput } from "@/components/auth/password-input";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { AuthDivider } from "@/components/auth/auth-divider";
@@ -32,19 +31,14 @@ export function LoginForm({ className }: LoginFormProps) {
   const {
     register,
     handleSubmit,
-    setValue,
-    watch,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { rememberMe: false },
   });
-
-  const rememberMe = watch("rememberMe");
 
   const loginMutation = useMutation({
     mutationFn: AuthService.login,
-    onSuccess: () => {
+    onSuccess: (result) => {
       router.push("/dashboard");
     },
     onError: (error: unknown) => {
@@ -157,23 +151,6 @@ export function LoginForm({ className }: LoginFormProps) {
             {errors.password.message}
           </p>
         )}
-      </div>
-
-      {/* Remember me — stagger slot 5 */}
-      <div className="auth-animate-field-5 flex items-center gap-2">
-        <Checkbox
-          id="login-remember"
-          checked={rememberMe}
-          onCheckedChange={(checked) =>
-            setValue("rememberMe", checked === true)
-          }
-        />
-        <label
-          htmlFor="login-remember"
-          className="text-sm text-muted-foreground cursor-pointer select-none transition-colors hover:text-foreground"
-        >
-          Remember me
-        </label>
       </div>
 
       {/* Form-level error */}

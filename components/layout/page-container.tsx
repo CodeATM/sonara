@@ -16,17 +16,17 @@ export function PageContainer({
   ...props
 }: PageContainerProps) {
   return (
-    <div className={cn("container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8", className)} {...props}>
+    <div className={cn("w-full px-6 md:px-10 py-8 space-y-8 mx-auto", className)} {...props}>
       {(title || description || action) && (
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b pb-6">
-          <div className="space-y-1">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b pb-6 border-border/40">
+          <div className="space-y-1.5">
             {title && (
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                 {title}
               </h1>
             )}
             {description && (
-              <p className="text-sm text-muted-foreground max-w-2xl">
+              <p className="text-sm text-muted-foreground max-w-3xl leading-relaxed">
                 {description}
               </p>
             )}

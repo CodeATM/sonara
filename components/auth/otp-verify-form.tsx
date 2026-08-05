@@ -36,13 +36,17 @@ export function OtpVerifyForm({ email, type, className }: OtpVerifyFormProps) {
 
   const verifyMutation = useMutation({
     mutationFn: () =>
-      AuthService.verifyOtp({ email, otp, type }),
-    onSuccess: (result) => {
+      AuthService.verifyOtp({ email, code: otp, type }),
+    onSuccess: () => {
       if (type === "password_reset") {
-        const { resetToken } = result as { resetToken: string };
-        router.push(
-          `/reset-password?token=${encodeURIComponent(resetToken)}`,
+        // Store the verified credentials in sessionStorage — never in the URL.
+        // sessionStorage is tab-scoped, cleared on tab close, and never sent
+        // to any server. The reset-password page reads and immediately clears it.
+        sessionStorage.setItem(
+          "sonara_reset",
+          JSON.stringify({ email, code: otp }),
         );
+        router.push("/reset-password");
       } else {
         // Email verified — go to dashboard
         router.push("/dashboard");
@@ -82,7 +86,7 @@ export function OtpVerifyForm({ email, type, className }: OtpVerifyFormProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (otp.length !== 6) {
-      setOtpError("Enter the 6-digit code from your email.");
+      setOtpError("Enter the 6-character code from your email.");
       setShakeKey((k) => k + 1);
       return;
     }
@@ -100,7 +104,7 @@ export function OtpVerifyForm({ email, type, className }: OtpVerifyFormProps) {
     >
       {/* Description */}
       <p className="auth-animate-field-1 text-sm leading-relaxed text-muted-foreground">
-        We sent a 6-digit code to{" "}
+        We sent a 6-character code to{" "}
         <span className="font-medium text-foreground">{maskedEmail}</span>.
         {" "}Enter it below.
       </p>

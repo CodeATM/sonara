@@ -55,7 +55,7 @@ export function ForgotPasswordForm({ className }: ForgotPasswordFormProps) {
       noValidate
     >
       <p className="auth-animate-field-1 text-sm leading-relaxed text-muted-foreground">
-        Enter your email and we&apos;ll send a 6-digit code to reset your password.
+        Enter your email and we&apos;ll send a 6-character code to reset your password.
       </p>
 
       {apiError && (

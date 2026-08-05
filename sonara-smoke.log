@@ -1,0 +1,44 @@
+
+> sonara-dashboard@0.1.0 dev
+> next dev
+
+   ▲ Next.js 15.5.22
+   - Local:        http://localhost:3000
+   - Network:      http://10.148.97.78:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 4.3s
+ ○ Compiling /middleware ...
+ ✓ Compiled /middleware in 1026ms (115 modules)
+ ○ Compiling /login ...
+ ✓ Compiled /login in 14.1s (1087 modules)
+ GET /login 200 in 15697ms
+ ✓ Compiled in 662ms (446 modules)
+ ✓ Compiled in 13.8s (446 modules)
+ ✓ Compiled in 1174ms (446 modules)
+ ✓ Compiled in 2.1s (446 modules)
+ ✓ Compiled in 1609ms (446 modules)
+ ✓ Compiled in 2.6s (446 modules)
+ ✓ Compiled in 2.3s (446 modules)
+ ✓ Compiled in 2.5s (446 modules)
+ ✓ Compiled in 1854ms (446 modules)
+ ✓ Compiled in 34s (446 modules)
+ ✓ Compiled in 1682ms (446 modules)
+ ✓ Compiled in 6.5s (446 modules)
+ ✓ Compiled in 1993ms (446 modules)
+ ✓ Compiled in 3.1s (446 modules)
+ ✓ Compiled in 1827ms (446 modules)
+ ✓ Compiled in 1274ms (446 modules)
+ ✓ Compiled in 2.5s (561 modules)
+ ✓ Compiled in 2.4s (561 modules)
+ ✓ Compiled in 9s (446 modules)
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename 'C:\Users\user\Documents\ThreadPod\Sonara\.next\cache\webpack\client-development\13.pack.gz_' -> 'C:\Users\user\Documents\ThreadPod\Sonara\.next\cache\webpack\client-development\13.pack.gz'
+ ✓ Compiled in 3.1s (446 modules)
+ ✓ Compiled in 800ms (446 modules)
+   Reload env: .env.local
+ ✓ Compiled in 10s (547 modules)
+ ✓ Compiled in 5.8s (561 modules)
+ ✓ Compiled in 25.5s (446 modules)
+ ✓ Compiled in 2.6s (446 modules)
+^C

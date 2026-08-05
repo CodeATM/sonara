@@ -21,8 +21,14 @@ This document covers local setup, environment configuration, available scripts, 
    ```env
    NEXT_PUBLIC_APP_NAME="Sonara Dashboard"
    NEXT_PUBLIC_APP_URL="http://localhost:3000"
-   NEXT_PUBLIC_API_URL="http://localhost:3000/api"
+   # Backend the /api/* proxy rewrites to (the local ThreadPod server):
+   API_PROXY_TARGET="http://localhost:5000"
    ```
+   > **Do NOT set `NEXT_PUBLIC_API_URL`.** The dashboard always calls its own
+   > same-origin `/api/*`, which Next rewrites to the backend. Setting it makes
+   > the browser go cross-origin and silently breaks cookie auth. It works on
+   > any port (`localhost:3000` or `:3001`); the backend allows the dashboard
+   > origin via `DASHBOARD_URL` (see `Server/.env.example`).
 
 ---
 

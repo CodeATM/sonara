@@ -31,6 +31,7 @@ export function RegisterForm({ className }: RegisterFormProps) {
     register,
     handleSubmit,
     watch,
+    setError,
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -41,7 +42,8 @@ export function RegisterForm({ className }: RegisterFormProps) {
   const registerMutation = useMutation({
     mutationFn: (data: RegisterFormValues) =>
       AuthService.register({
-        name: data.name,
+        firstName: data.firstName,
+        lastName: data.lastName,
         email: data.email,
         password: data.password,
       }),
@@ -50,7 +52,15 @@ export function RegisterForm({ className }: RegisterFormProps) {
     },
     onError: (error: unknown) => {
       if (error instanceof ApiError) {
-        if (error.status === 409) {
+        if (error.code === "VALIDATION_ERROR") {
+          const body = error.data as { error?: { details?: Record<string, string> } };
+          const message =
+            body?.error?.details?.password ??
+            body?.error?.details?.email ??
+            error.message;
+          setError("password", { type: "server", message });
+          setShakeKey((k) => k + 1);
+        } else if (error.status === 409) {
           setFormError("An account with this email already exists.");
           setShakeKey((k) => k + 1);
         } else if (error.status >= 500) {
@@ -86,33 +96,64 @@ export function RegisterForm({ className }: RegisterFormProps) {
         <AuthDivider />
       </div>
 
-      {/* Full name — stagger slot 3 */}
+      {/* First name — stagger slot 3 */}
       <div className="auth-animate-field-3 space-y-1.5">
         <label
-          htmlFor="reg-name"
+          htmlFor="reg-first-name"
           className="text-sm font-medium text-foreground"
         >
-          Full name
+          First name
         </label>
         <div className="relative">
           <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60 pointer-events-none" />
           <Input
-            id="reg-name"
+            id="reg-first-name"
             type="text"
-            autoComplete="name"
-            placeholder="Jane Smith"
+            autoComplete="given-name"
+            placeholder="Jane"
             className={cn(
               "pl-9",
-              errors.name &&
+              errors.firstName &&
                 "border-error/60 focus-visible:border-error focus-visible:ring-error/20",
             )}
-            {...register("name")}
+            {...register("firstName")}
           />
         </div>
-        {errors.name && (
+        {errors.firstName && (
           <p className="flex items-center gap-1 text-xs text-error animate-[auth-fade-up_0.2s_ease-out_both]">
             <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
-            {errors.name.message}
+            {errors.firstName.message}
+          </p>
+        )}
+      </div>
+
+      {/* Last name — stagger slot 3 */}
+      <div className="auth-animate-field-3 space-y-1.5">
+        <label
+          htmlFor="reg-last-name"
+          className="text-sm font-medium text-foreground"
+        >
+          Last name
+        </label>
+        <div className="relative">
+          <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/60 pointer-events-none" />
+          <Input
+            id="reg-last-name"
+            type="text"
+            autoComplete="family-name"
+            placeholder="Smith"
+            className={cn(
+              "pl-9",
+              errors.lastName &&
+                "border-error/60 focus-visible:border-error focus-visible:ring-error/20",
+            )}
+            {...register("lastName")}
+          />
+        </div>
+        {errors.lastName && (
+          <p className="flex items-center gap-1 text-xs text-error animate-[auth-fade-up_0.2s_ease-out_both]">
+            <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+            {errors.lastName.message}
           </p>
         )}
       </div>

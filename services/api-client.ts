@@ -2,30 +2,156 @@ import { ApiResponse } from "@/types/common";
 
 export class ApiError extends Error {
   public status: number;
+  public code?: string;
   public data?: unknown;
 
-  constructor(message: string, status: number, data?: unknown) {
+  constructor(message: string, status: number, code?: string, data?: unknown) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
     this.data = data;
   }
 }
 
 export interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
+  /** Skip the single retry-after-refresh behaviour (e.g. login). */
+  skipRefresh?: boolean;
+  /** Extra attempts for transient failures (default: 2 for safe GET/HEAD). */
+  retries?: number;
+  /** Per-request timeout in ms (default: 20_000). */
+  timeout?: number;
 }
 
 /**
- * Production-ready fetch client for HTTP calls with uniform error handling
+ * The dashboard authenticates with httpOnly cookies set by the backend on the
+ * same origin (via the /api/* proxy rewrite). Every request therefore carries
+ * cookies (`same-origin`), and every mutating request must prove possession of
+ * the `tp_csrf` double-submit cookie via the `X-CSRF-Token` header.
+ *
+ * Requests always go to the SAME origin (`/api/*`) so cookies stay same-origin
+ * and the port/domain never matters: dev on localhost:3000 or :3001, prod on
+ * the Vercel domain — the Next rewrite forwards to the backend either way.
  */
-export async function fetchClient<T>(
-  endpoint: string,
-  options: RequestOptions = {},
-): Promise<ApiResponse<T>> {
-  const { params, headers, ...restOptions } = options;
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "";
+const CSRF_COOKIE = "tp_csrf";
+const CSRF_HEADER = "X-CSRF-Token";
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+// Endpoints that must never trigger a self-refresh (they ARE the auth flow).
+const AUTH_ENDPOINTS = ["/auth/login", "/auth/register", "/auth/refresh"];
 
+const DEFAULT_TIMEOUT_MS = 20_000;
+const REFRESH_TIMEOUT_MS = 10_000;
+const REFRESH_RETRY_COOLDOWN_MS = 30_000;
+const DEFAULT_TRANSIENT_RETRIES = 2;
+
+/** Dispatched when the backend definitively rejects the session. */
+export const SESSION_EXPIRED_EVENT = "tp:session-expired";
+
+interface RawResult {
+  ok: boolean;
+  status: number;
+  data: unknown;
+  networkError: boolean;
+}
+
+// ── Session refresh (single-flight) ─────────────────────────────────────
+
+let refreshPromise: Promise<boolean> | null = null;
+let lastRefreshFailedAt = 0;
+
+function readCsrfToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(
+    new RegExp(`(?:^|;\\s*)${CSRF_COOKIE}=([^;]*)`),
+  );
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function emitSessionExpired() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+/**
+ * POST /api/auth/refresh. The backend rotates the refresh token on every
+ * successful refresh, so this MUST be single-flight: N concurrent 401s share
+ * one refresh, otherwise the rotation race logs the user out.
+ *
+ * A definitive rejection (401/403) emits `tp:session-expired`. A network
+ * error/timeout is transient and deliberately does NOT log the user out.
+ */
+async function doRefreshSession(): Promise<boolean> {
+  const csrf = readCsrfToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch("/api/auth/refresh", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        ...(csrf ? { [CSRF_HEADER]: csrf } : {}),
+      },
+      signal: controller.signal,
+    });
+  } catch {
+    lastRefreshFailedAt = Date.now();
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (response.ok) return true;
+
+  lastRefreshFailedAt = Date.now();
+  if (response.status === 401 || response.status === 403) {
+    emitSessionExpired();
+  }
+  return false;
+}
+
+function refreshSession(): Promise<boolean> {
+  // Cooldown after a failure so a retry storm can't hammer the endpoint.
+  if (Date.now() - lastRefreshFailedAt < REFRESH_RETRY_COOLDOWN_MS) {
+    return Promise.resolve(false);
+  }
+  if (!refreshPromise) {
+    refreshPromise = doRefreshSession().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+// ── Transient-failure handling ──────────────────────────────────────────
+
+function backoffMs(attempt: number): number {
+  return 250 * 2 ** attempt + Math.floor(Math.random() * 200);
+}
+
+function isTransientFailure(result: RawResult): boolean {
+  if (result.networkError) return true;
+  if (result.status === 429) return true;
+  return result.status >= 500 && result.status !== 501;
+}
+
+function isAuthEndpoint(endpoint: string): boolean {
+  return AUTH_ENDPOINTS.some((path) => endpoint.includes(path));
+}
+
+async function performRequest(
+  endpoint: string,
+  options: RequestOptions,
+): Promise<RawResult> {
+  const { params, signal: callerSignal, timeout, headers, ...restOptions } = options;
+
+  // Same-origin /api/* always: the Next.js rewrite proxies to the backend, so
+  // cookies stay same-origin regardless of dev port or prod domain.
+  const baseUrl = "/api";
   let url = endpoint.startsWith("http") ? endpoint : `${baseUrl}${endpoint}`;
 
   if (params) {
@@ -41,34 +167,92 @@ export async function fetchClient<T>(
     }
   }
 
-  const response = await fetch(url, {
-    headers: {
-      "Content-Type": "application/json",
-      ...headers,
-    },
-    ...restOptions,
-  });
+  const method = (restOptions.method || "GET").toUpperCase();
+  const csrf = MUTATING_METHODS.has(method) ? readCsrfToken() : null;
 
-  const contentType = response.headers.get("content-type");
-  let data: unknown;
+  const controller = new AbortController();
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) controller.abort();
+    else callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), timeout ?? DEFAULT_TIMEOUT_MS);
 
-  if (contentType && contentType.includes("application/json")) {
-    data = await response.json();
-  } else {
-    data = await response.text();
+  try {
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        ...(csrf ? { [CSRF_HEADER]: csrf } : {}),
+        ...headers,
+      },
+      ...restOptions,
+      signal: controller.signal,
+    });
+
+    const contentType = response.headers.get("content-type");
+    let data: unknown;
+
+    if (contentType && contentType.includes("application/json")) {
+      data = await response.json();
+    } else {
+      data = await response.text();
+    }
+
+    return { ok: response.ok, status: response.status, data, networkError: false };
+  } catch {
+    return { ok: false, status: 0, data: null, networkError: true };
+  } finally {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener("abort", onCallerAbort);
+  }
+}
+
+/**
+ * Stability-focused fetch client:
+ *  - Retries transient failures (network errors, 429, 5xx) with backoff for
+ *    idempotent reads.
+ *  - On 401, refreshes the session through ONE shared flight, then retries the
+ *    request once — no concurrent refresh stampede, no rotation race.
+ *  - Emits `tp:session-expired` only when the backend definitively rejects the
+ *    refresh, never on a mere network blip.
+ */
+export async function fetchClient<T>(
+  endpoint: string,
+  options: RequestOptions = {},
+): Promise<ApiResponse<T>> {
+  const { skipRefresh = false, retries, timeout, ...requestOptions } = options;
+  const method = (requestOptions.method || "GET").toUpperCase();
+  const isSafe = SAFE_METHODS.has(method);
+  const maxAttempts = retries ?? (isSafe ? DEFAULT_TRANSIENT_RETRIES : 0);
+
+  let result = await performRequest(endpoint, { ...requestOptions, timeout });
+
+  let attempt = 0;
+  while (!result.ok && attempt < maxAttempts && isTransientFailure(result)) {
+    await new Promise((resolve) => setTimeout(resolve, backoffMs(attempt)));
+    result = await performRequest(endpoint, { ...requestOptions, timeout });
+    attempt++;
   }
 
-  if (!response.ok) {
-    const message =
-      typeof data === "object" && data !== null && "message" in data
-        ? String((data as { message: unknown }).message)
-        : `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status, data);
+  const refreshable =
+    !skipRefresh && result.status === 401 && !isAuthEndpoint(endpoint);
+
+  if (refreshable && (await refreshSession())) {
+    result = await performRequest(endpoint, { ...requestOptions, timeout });
+  }
+
+  if (!result.ok) {
+    const errorBody = (result.data ?? {}) as { error?: { code?: string; message?: string } };
+    const message = result.networkError
+      ? "Network request failed. Check your connection and try again."
+      : errorBody.error?.message ?? `Request failed with status ${result.status}`;
+    throw new ApiError(message, result.status, errorBody.error?.code, result.data);
   }
 
   return {
-    data: data as T,
-    status: response.status,
+    data: result.data as T,
+    status: result.status,
     success: true,
   };
 }

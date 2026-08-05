@@ -26,12 +26,12 @@ export function OtpInput({
   };
 
   const handleChange = (index: number, char: string) => {
-    // Only accept digits
-    const digit = char.replace(/\D/g, "").slice(-1);
-    if (!digit) return;
+    // Only accept alphanumeric characters (verification codes are 6-char A-Z0-9)
+    const charValue = char.replace(/[^A-Za-z0-9]/g, "").slice(-1).toUpperCase();
+    if (!charValue) return;
 
     const next = digits.slice();
-    next[index] = digit;
+    next[index] = charValue;
     const newVal = next.join("");
     onChange(newVal);
 
@@ -62,7 +62,11 @@ export function OtpInput({
 
   const handlePaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, length);
+    const pasted = e.clipboardData
+      .getData("text")
+      .replace(/[^A-Za-z0-9]/g, "")
+      .toUpperCase()
+      .slice(0, length);
     if (!pasted) return;
     const next = pasted.padEnd(length, "").split("").slice(0, length);
     onChange(next.join(""));
@@ -80,12 +84,11 @@ export function OtpInput({
           key={i}
           ref={(el) => { inputRefs.current[i] = el; }}
           type="text"
-          inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
           maxLength={1}
           value={digits[i] ?? ""}
           disabled={disabled}
-          aria-label={`Digit ${i + 1} of ${length}`}
+          aria-label={`Character ${i + 1} of ${length}`}
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onPaste={handlePaste}
