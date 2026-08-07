@@ -5,6 +5,10 @@ export const queryKeys = {
   all: ["sonara"] as const,
   system: () => [...queryKeys.all, "system"] as const,
   health: () => [...queryKeys.system(), "health"] as const,
+  dashboard: {
+    all: () => [...queryKeys.all, "dashboard"] as const,
+    stats: () => [...queryKeys.dashboard.all(), "stats"] as const,
+  },
   user: () => [...queryKeys.all, "user"] as const,
   profile: () => [...queryKeys.user(), "profile"] as const,
   settings: () => [...queryKeys.user(), "settings"] as const,
@@ -32,5 +36,12 @@ export const queryKeys = {
     all: () => [...queryKeys.all, "collections"] as const,
     list: (filters: object) => [...queryKeys.collections.all(), "list", filters] as const,
     detail: (id: string) => [...queryKeys.collections.all(), "detail", id] as const,
+    projects: (id: string) => [...queryKeys.collections.all(), "projects", id] as const,
+  },
+  projects: {
+    all: () => [...queryKeys.all, "projects"] as const,
+    list: (filters: object) => [...queryKeys.projects.all(), "list", filters] as const,
+    detail: (id: string) => [...queryKeys.projects.all(), "detail", id] as const,
+    outputs: (id: string) => [...queryKeys.projects.all(), "outputs", id] as const,
   },
 };

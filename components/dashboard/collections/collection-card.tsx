@@ -142,9 +142,9 @@ export function CollectionCard({ collection }: CollectionCardProps) {
       <Card className={`group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border/15 dark:border-white/[0.02] bg-card dark:bg-neutral-900/[0.08] shadow-xs hover:shadow-md transition-all duration-300 ${themeBorderClasses}`}>
         
         {/* Cover Graphic Link */}
-        <Link href={`/dashboard/collections/${collection.id}`} className="block relative z-10">
+        <Link href={`/dashboard/collections/${collection.publicId ?? collection.id}`} className="block relative z-10">
           <CollectionCover 
-            collectionId={collection.id}
+            collectionId={collection.publicId ?? collection.id}
             coverType={collection.coverType}
             coverValue={collection.coverValue}
           />
@@ -180,7 +180,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
 
             {/* Title and description */}
             <div className="space-y-1.5">
-              <Link href={`/dashboard/collections/${collection.id}`} className="block">
+              <Link href={`/dashboard/collections/${collection.publicId ?? collection.id}`} className="block">
                 <h4 className="font-semibold text-base text-foreground leading-snug line-clamp-1 group-hover:text-primary transition-colors tracking-tight">
                   {collection.name}
                 </h4>

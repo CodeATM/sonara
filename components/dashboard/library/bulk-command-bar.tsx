@@ -5,7 +5,6 @@ import { useWorkspaceStore } from "@/components/providers/workspace-store";
 import { useCollections } from "@/hooks/use-collections";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { 
   FolderPlus, 
   Tag, 
@@ -25,6 +24,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { TagPickerContent } from "./tag-picker";
 
 interface BulkCommandBarProps {
   selectedIds: string[];
@@ -43,7 +43,6 @@ export function BulkCommandBar({ selectedIds, clearSelection }: BulkCommandBarPr
   const collectionList = collectionsData?.items ?? [];
 
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false);
-  const [tagInput, setTagInput] = useState("");
 
   if (selectedIds.length === 0) return null;
 
@@ -52,11 +51,9 @@ export function BulkCommandBar({ selectedIds, clearSelection }: BulkCommandBarPr
     clearSelection();
   };
 
-  const handleBulkApplyTags = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (tagInput.trim()) {
-      bulkApplyTags(selectedIds, [tagInput.trim()]);
-      setTagInput("");
+  const handleBulkApplyTags = (names: string[]) => {
+    if (names.length > 0) {
+      bulkApplyTags(selectedIds, names);
       setIsTagPopoverOpen(false);
       clearSelection();
     }
@@ -143,22 +140,13 @@ export function BulkCommandBar({ selectedIds, clearSelection }: BulkCommandBarPr
               Tag
             </Button>
           </PopoverTrigger>
-          <PopoverContent side="top" className="w-56 p-3 bg-neutral-900 border-neutral-800 text-white">
-            <div className="space-y-2">
-              <h4 className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">Apply Tag to Selection</h4>
-              <form onSubmit={handleBulkApplyTags} className="flex gap-2">
-                <Input
-                  size={20}
-                  value={tagInput}
-                  onChange={(e) => setTagInput(e.target.value)}
-                  placeholder="tag name..."
-                  className="h-7 text-xs px-2 py-0 bg-neutral-800 border-neutral-700 text-white"
-                />
-                <Button type="submit" size="sm" className="h-7 text-xs px-2 bg-primary">
-                  Apply
-                </Button>
-              </form>
-            </div>
+          <PopoverContent side="top" className="w-64 p-3 bg-neutral-900 border-neutral-800 text-white">
+            <TagPickerContent
+              appliedTags={[]}
+              dark
+              onApply={handleBulkApplyTags}
+              onCancel={() => setIsTagPopoverOpen(false)}
+            />
           </PopoverContent>
         </Popover>
 

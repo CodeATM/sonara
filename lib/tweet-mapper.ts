@@ -10,7 +10,7 @@ export function mapApiTweetToItem(
   tweet: Tweet,
   collectionNameFor: (id: string) => string | undefined = () => undefined,
 ): TweetItem {
-  const primaryCollectionId = tweet.collectionIds[0] ?? null;
+  const primaryCollectionId = (tweet.collectionIds ?? [])[0] ?? null;
   const primaryCollectionName = primaryCollectionId
     ? collectionNameFor(primaryCollectionId)
     : undefined;
@@ -25,7 +25,7 @@ export function mapApiTweetToItem(
     collectionId: primaryCollectionId,
     timeAgo: formatRelativeTime(new Date(tweet.savedAt)),
     capturedAt: tweet.savedAt,
-    tags: tweet.tags.map((tag) => tag.name),
+    tags: (tweet.tags ?? []).map((tag) => tag.name),
     isFavorite: tweet.isFavorite,
     isArchived: tweet.isArchived,
     likesCount: tweet.metricsLikes,

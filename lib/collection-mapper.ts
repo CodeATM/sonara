@@ -11,6 +11,7 @@ export function mapApiCollectionToItem(collection: Collection): CollectionItem {
 
   return {
     id: collection.id,
+    publicId: collection.publicId,
     name: collection.name,
     description: collection.description ?? "",
     coverType: collection.coverType,

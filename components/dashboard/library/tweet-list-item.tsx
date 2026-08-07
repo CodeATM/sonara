@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { TweetItem } from "@/lib/mock-dashboard-data";
 import { useWorkspaceStore } from "@/components/providers/workspace-store";
 import { useCollections } from "@/hooks/use-collections";
+import { TagPickerContent } from "./tag-picker";
 import { 
   Star, 
   FolderPlus, 
@@ -17,7 +19,8 @@ import {
   Archive, 
   FolderOpen,
   CheckCircle2,
-  Eye
+  Eye,
+  ArrowRight
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -32,7 +35,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export interface TweetListItemProps {
   tweet: TweetItem;
@@ -52,9 +59,9 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
 
   const { data: collectionsData } = useCollections({ limit: 100 });
   const collectionList = collectionsData?.items ?? [];
+  const collection = collectionList.find((c) => c.id === tweet.collectionId);
 
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false);
-  const [newTagInput, setNewTagInput] = useState("");
 
   const handleDelete = () => {
     toast(`Delete this tweet?`, {
@@ -76,14 +83,6 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
     .join("")
     .slice(0, 2)
     .toUpperCase();
-
-  const handleAddTag = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newTagInput.trim()) {
-      addTweetTags(tweet.id, [newTagInput.trim()]);
-      setNewTagInput("");
-    }
-  };
 
   const handleRowClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -175,13 +174,50 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
       {/* Collection State Badge */}
       <div className="hidden lg:flex items-center shrink-0 w-[140px] justify-end">
         {tweet.collectionId ? (
-          <Badge 
-            variant="outline"
-            className="text-[9.5px] bg-secondary/25 text-muted-foreground/80 border-border/15 px-2 py-0.5 font-medium flex items-center gap-1 rounded-full truncate max-w-[120px]"
-          >
-            <FolderOpen className="h-3 w-3 shrink-0 opacity-70" />
-            <span className="truncate">{tweet.collection}</span>
-          </Badge>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link href={`/dashboard/collections/${tweet.collectionId}`}>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] bg-primary/10 text-primary border-primary/25 px-2 py-0.5 font-semibold flex items-center gap-1 rounded-full truncate max-w-[130px] hover:bg-primary/15 hover:border-primary/40 transition-colors cursor-pointer"
+                >
+                  <FolderOpen className="h-3 w-3 shrink-0 opacity-90" />
+                  <span className="truncate">{collection?.name ?? tweet.collection}</span>
+                </Badge>
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent
+              side="top"
+              align="end"
+              className="w-64 bg-card text-foreground border border-border/40 shadow-lg p-3 rounded-xl"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 font-bold text-sm">
+                  <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span className="truncate">{collection?.name ?? tweet.collection}</span>
+                </div>
+                {collection?.description ? (
+                  <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{collection.description}</p>
+                ) : null}
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/80">
+                  <span>{collection?.tweetCount ?? 0} {collection?.tweetCount === 1 ? "tweet" : "tweets"}</span>
+                  {collection?.status ? (
+                    <>
+                      <span>·</span>
+                      <span className="capitalize">{collection.status}</span>
+                    </>
+                  ) : null}
+                </div>
+                <Link
+                  href={`/dashboard/collections/${tweet.collectionId}`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-1"
+                >
+                  See more
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </TooltipContent>
+          </Tooltip>
         ) : (
           <Badge 
             variant="outline" 
@@ -244,22 +280,15 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
               <Tag className="h-3.5 w-3.5" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent side="top" className="w-56 p-3">
-            <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-foreground">Quick Add Tag</h4>
-              <form onSubmit={handleAddTag} className="flex gap-2">
-                <Input
-                  size={28}
-                  value={newTagInput}
-                  onChange={(e) => setNewTagInput(e.target.value)}
-                  placeholder="e.g. startup"
-                  className="h-7 text-xs px-2 py-0"
-                />
-                <Button type="submit" size="sm" className="h-7 text-xs px-2 bg-primary">
-                  Add
-                </Button>
-              </form>
-            </div>
+          <PopoverContent side="top" className="w-64 p-3">
+            <TagPickerContent
+              appliedTags={tweet.tags}
+              onApply={(names) => {
+                addTweetTags(tweet.id, names);
+                setIsTagPopoverOpen(false);
+              }}
+              onCancel={() => setIsTagPopoverOpen(false)}
+            />
           </PopoverContent>
         </Popover>
 

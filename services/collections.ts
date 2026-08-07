@@ -2,10 +2,13 @@ import { apiClient } from "@/services/api-client";
 import type {
   Collection,
   CollectionCreatePayload,
+  CollectionDetailParams,
+  CollectionDetailResult,
   CollectionListParams,
   CollectionListResult,
   CollectionUpdatePayload,
 } from "@/types/collections";
+import type { CollectionProjectsResult } from "@/types/projects";
 
 /**
  * The backend wraps all responses in { success, message, data }.
@@ -44,6 +47,24 @@ export async function getCollections(
     },
   });
   return unwrap<CollectionListResult>(response.data);
+}
+
+export async function getCollection(
+  id: string,
+  params: CollectionDetailParams = {},
+): Promise<CollectionDetailResult> {
+  const response = await apiClient.get<unknown>(`/collections/${id}`, {
+    params: {
+      cursor: params.cursor,
+      limit: params.limit,
+    },
+  });
+  return unwrap<CollectionDetailResult>(response.data);
+}
+
+export async function getCollectionProjects(id: string): Promise<CollectionProjectsResult> {
+  const response = await apiClient.get<unknown>(`/collections/${id}/projects`);
+  return unwrap<CollectionProjectsResult>(response.data);
 }
 
 export async function createCollection(

@@ -19,6 +19,7 @@ export interface TweetItem {
 
 export interface CollectionItem {
   id: string;
+  publicId?: string;
   name: string;
   description: string;
   coverType: "pattern" | "avatars" | "artwork" | "media";
@@ -66,6 +67,7 @@ export interface PipelineJob {
 
 export interface ProjectItem {
   id: string;
+  publicId?: string;
   tag: "DRAFTING" | "READY" | "PLANNING";
   title: string;
   tweetsCount: number;
@@ -73,6 +75,13 @@ export interface ProjectItem {
   stageName: string;
   progress: number;
   relativeTime: string;
+}
+
+export interface CollectionProjectItem extends ProjectItem {
+  collectionId: string | null;
+  publicId?: string;
+  outputType: "Podcast" | "Article" | "Newsletter" | "Thread" | "Research Brief";
+  lastEditedAt: string; // ISO date string
 }
 
 export interface AnalyticsStats {
@@ -159,6 +168,48 @@ export const mockProjectItems: ProjectItem[] = [
     stageName: "Gathering content",
     progress: 15,
     relativeTime: "1 day ago",
+  },
+];
+
+export const mockCollectionProjects: CollectionProjectItem[] = [
+  {
+    id: "proj-1",
+    tag: "DRAFTING",
+    title: "The Naval Almanac Vol 2",
+    tweetsCount: 124,
+    durationEst: "45m audio est.",
+    stageName: "Scripting",
+    progress: 65,
+    relativeTime: "2 hours ago",
+    collectionId: "col-1",
+    outputType: "Podcast",
+    lastEditedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+  },
+  {
+    id: "proj-2",
+    tag: "READY",
+    title: "Naval Wisdom Brief",
+    tweetsCount: 45,
+    durationEst: "15m read est.",
+    stageName: "Review",
+    progress: 100,
+    relativeTime: "4 hours ago",
+    collectionId: "col-1",
+    outputType: "Research Brief",
+    lastEditedAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+  },
+  {
+    id: "proj-3",
+    tag: "PLANNING",
+    title: "AI Trends 2024",
+    tweetsCount: 12,
+    durationEst: "5m audio est.",
+    stageName: "Gathering content",
+    progress: 15,
+    relativeTime: "1 day ago",
+    collectionId: "col-3",
+    outputType: "Article",
+    lastEditedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
   },
 ];
 

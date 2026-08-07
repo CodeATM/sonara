@@ -48,10 +48,19 @@ function isPublicAsset(pathname: string): boolean {
 }
 
 /**
- * The dashboard's session is the httpOnly `tp_access_token` cookie set by the
- * ThreadPod backend through the same-origin /api/* proxy rewrite.
+ * The dashboard's session is the httpOnly `tp_session` presence cookie set by
+ * the ThreadPod backend through the same-origin /api/* proxy rewrite.
+ *
+ * We deliberately key off the *presence* cookie, not the access-token cookie:
+ * the access token (and its cookie) expire every 15 minutes, but the session
+ * (refresh token) lasts 60 days. Gating on the access-token cookie would
+ * hard-bounce a perfectly good user back to /login the instant their access
+ * token rolls over. Instead, `tp_session` signals "a live session exists" and
+ * lets the page through; the client's `useAuth`/`getMe` then transparently
+ * refreshes the access token in the background. Only when the session is truly
+ * gone (logout clears `tp_session`) do we send the user to /login.
  */
-const SESSION_COOKIE = "tp_access_token";
+const SESSION_COOKIE = "tp_session";
 
 export function middleware(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;

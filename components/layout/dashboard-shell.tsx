@@ -46,6 +46,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { BreadcrumbContext } from "./breadcrumb-context";
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -57,6 +58,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
   const { user, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = React.useState(false);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const [breadcrumbLabels, setBreadcrumbLabels] = React.useState<Record<string, string>>({});
 
   const mainNavItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -148,21 +150,26 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   const renderBreadcrumbs = () => {
     const segments = pathname.split("/").filter(Boolean);
-    const items = [{ name: "Home", href: "/dashboard" }];
+    const items: { name: string; href: string; isLoading?: boolean }[] = [{ name: "Home", href: "/dashboard" }];
 
     let currentPath = "";
     segments.forEach((seg, index) => {
       currentPath += `/${seg}`;
       if (seg.toLowerCase() !== "dashboard") {
+        const mappedLabel = getSegmentLabel(seg);
+        const customLabel = breadcrumbLabels[currentPath];
+        // If the segment looks like a dynamic ID (not a known route word) and we
+        // don't have a resolved label yet, mark it as loading
+        const isKnownSegment = mappedLabel !== seg.charAt(0).toUpperCase() + seg.slice(1) ||
+          ["dashboard","projects","library","collections","studio","published","analytics","queue","settings","billing","help"].includes(seg.toLowerCase());
+        const isLoading = !customLabel && !isKnownSegment;
         items.push({
-          name: getSegmentLabel(seg),
+          name: customLabel ?? mappedLabel,
           href: currentPath,
+          isLoading,
         });
       } else if (index === 0) {
-        items.push({
-          name: "Dashboard",
-          href: "/dashboard",
-        });
+        items.push({ name: "Dashboard", href: "/dashboard" });
       }
     });
 
@@ -174,7 +181,11 @@ export function DashboardShell({ children }: DashboardShellProps) {
             <React.Fragment key={idx}>
               {idx > 0 && <ChevronRight className="h-3 w-3 text-muted-foreground/60" />}
               {isLast ? (
-                <span className="text-foreground font-bold">{item.name}</span>
+                item.isLoading ? (
+                  <span className="inline-block h-4 w-24 rounded bg-muted/60 animate-pulse" />
+                ) : (
+                  <span className="text-foreground font-bold">{item.name}</span>
+                )
               ) : (
                 <Link
                   href={item.href}
@@ -334,7 +345,20 @@ export function DashboardShell({ children }: DashboardShellProps) {
     </div>
   );
 
+  const setLabel = React.useCallback((path: string, label: string) => {
+    setBreadcrumbLabels((prev) => {
+      if (prev[path] === label) return prev;
+      return { ...prev, [path]: label };
+    });
+  }, []);
+
   return (
+    <BreadcrumbContext.Provider
+      value={{
+        labels: breadcrumbLabels,
+        setLabel,
+      }}
+    >
     <TooltipProvider>
       <div className="relative flex h-screen w-screen overflow-hidden bg-background text-foreground">
         {/* ── Desktop Sidebar ────────────────────────────────── */}
@@ -498,5 +522,6 @@ export function DashboardShell({ children }: DashboardShellProps) {
         </div>
       </div>
     </TooltipProvider>
+    </BreadcrumbContext.Provider>
   );
 }

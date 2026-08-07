@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, FolderPlus } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AppLoader } from "@/components/layout/app-loader";
 import { Button } from "@/components/ui/button";
@@ -17,20 +17,99 @@ import { ActivePipeline } from "@/components/dashboard/active-pipeline";
 import { GrowthChart } from "@/components/dashboard/growth-chart";
 import { CopilotInsights } from "@/components/dashboard/copilot-insights";
 
-// Mock Data (pipeline/projects remain mock; tweet + collection stats come from the store)
+// Mock Data (pipeline remains mock; tweets/collections come from the store)
 import {
   mockAnalyticsStats,
-  mockProjectItems,
   mockPipelineJob,
   ProjectItem,
   CollectionItem,
   AnalyticsStats,
 } from "@/lib/mock-dashboard-data";
 
+import { useProjects } from "@/hooks/use-projects";
+import { useCollections } from "@/hooks/use-collections";
+import { useDashboardAnalytics } from "@/hooks/use-analytics";
+import { NewProjectDialog } from "@/components/projects/new-project-dialog";
+import {
+  DashboardStatsSkeleton,
+  ContinueWorkingSkeleton,
+} from "@/components/dashboard/dashboard-skeletons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { Project, ProjectStatus, ProjectType } from "@/types/projects";
+
+const SUBTYPE_LABEL: Record<ProjectType, string> = {
+  article: "Article",
+  twitter_thread: "Thread",
+  newsletter: "Newsletter",
+  podcast: "Podcast",
+  research_brief: "Research Brief",
+  custom: "Custom",
+};
+
+const STATUS_TAG: Record<ProjectStatus, ProjectItem["tag"]> = {
+  planning: "PLANNING",
+  active: "DRAFTING",
+  in_review: "DRAFTING",
+  completed: "READY",
+  archived: "PLANNING",
+};
+
+const STATUS_PROGRESS: Record<ProjectStatus, number> = {
+  planning: 0,
+  active: 60,
+  in_review: 85,
+  completed: 100,
+  archived: 100,
+};
+
+function toRelativeTime(iso: string): string {
+  const secs = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (secs < 60) return "just now";
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/** Maps a real project into the dashboard card shape. */
+function toProjectItem(project: Project): ProjectItem {
+  return {
+    id: project.id,
+    publicId: project.publicId,
+    tag: STATUS_TAG[project.status] ?? "PLANNING",
+    title: project.name,
+    tweetsCount: project.outputCount,
+    durationEst: `${SUBTYPE_LABEL[project.type] ?? "Custom"} type`,
+    stageName: project.collection?.name ?? "Collection",
+    progress: STATUS_PROGRESS[project.status] ?? 0,
+    relativeTime: toRelativeTime(project.updatedAt),
+  };
+}
+
 export default function DashboardPage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const { tweets, collections } = useWorkspaceStore();
+
+  const { data: projectsData, isLoading: isProjectsLoading } = useProjects({ limit: 100, sort: "updated" });
+  const recentProjects = useMemo(() => {
+    const items = projectsData?.items ?? [];
+    return items.slice(0, 3).map(toProjectItem);
+  }, [projectsData?.items]);
+
+  const [isNewProjectOpen, setIsNewProjectOpen] = useState(false);
+  const [initialCollectionId, setInitialCollectionId] = useState("");
+  const { data: collectionsData } = useCollections({ limit: 100 });
+  const { data: analyticsData, isLoading: isAnalyticsLoading } = useDashboardAnalytics();
 
   const recentTweets = useMemo(() => {
     const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
@@ -38,29 +117,38 @@ export default function DashboardPage() {
   }, [tweets]);
 
   const dashboardStats: AnalyticsStats = useMemo(() => {
-    const largest = collections.reduce<CollectionItem | null>(
+    const storeLargest = collections.reduce<CollectionItem | null>(
       (acc, c) => (c.tweetsCount > (acc?.tweetsCount ?? 0) ? c : acc),
       null
     );
-    const recentlyUpdated = [...collections].sort(
+    const storeRecent = [...collections].sort(
       (a, b) => new Date(b.updatedAtTime).getTime() - new Date(a.updatedAtTime).getTime()
     )[0];
+
+    const history = analyticsData && analyticsData.tweets.daily.length === 7
+      ? analyticsData.tweets.daily.map((d) => d.count)
+      : mockAnalyticsStats.tweetsCollected.history;
 
     return {
       ...mockAnalyticsStats,
       tweetsCollected: {
         ...mockAnalyticsStats.tweetsCollected,
-        total: tweets.length,
-        todayChange: recentTweets,
+        total: analyticsData?.tweets.total ?? tweets.length,
+        todayChange: analyticsData?.tweets.savedToday ?? recentTweets,
+        trendPercentage: analyticsData?.tweets.trend7d ?? mockAnalyticsStats.tweetsCollected.trendPercentage,
+        history,
       },
-      collections: {
-        total: collections.length,
-        largestName: largest?.name ?? "—",
-        largestCount: String(largest?.tweetsCount ?? 0),
-        recentlyUpdated: recentlyUpdated?.name ?? "—",
+collections: {
+        total: analyticsData?.collections.total ?? collections.length,
+        largestName: analyticsData?.collections.largest?.name ?? storeLargest?.name ?? "—",
+        largestCount: String(
+          analyticsData?.collections.largest?.tweetCount ?? storeLargest?.tweetsCount ?? 0,
+        ),
+        recentlyUpdated:
+          analyticsData?.collections.recentlyUpdated?.name ?? storeRecent?.name ?? "—",
       },
     };
-  }, [tweets, collections, recentTweets]);
+  }, [analyticsData, tweets, collections, recentTweets]);
 
   const dashboardRecentTweets = useMemo(() => {
     return tweets
@@ -95,15 +183,21 @@ export default function DashboardPage() {
   }
 
   const handleContinueProject = (project?: ProjectItem) => {
-    router.push("/dashboard/projects");
+    router.push(`/dashboard/projects/${project?.publicId ?? project?.id ?? ""}`);
   };
 
   const handleReviewProject = (project: ProjectItem) => {
-    router.push("/dashboard/projects");
+    router.push(`/dashboard/projects/${project.publicId ?? project.id}`);
   };
 
   const handleNewProject = () => {
-    router.push("/dashboard/projects");
+    setInitialCollectionId("");
+    setIsNewProjectOpen(true);
+  };
+
+  const handleCreateFromCollection = (collectionId: string) => {
+    setInitialCollectionId(collectionId);
+    setIsNewProjectOpen(true);
   };
 
   return (
@@ -117,29 +211,37 @@ export default function DashboardPage() {
         onNewProject={handleNewProject}
       />
 
-      {/* ── Analytics Overview Cards ───────────────────────── */}
-      <AnalyticsOverview
-        stats={dashboardStats}
-        onNavigate={(section) => {
-          if (section === "tweets") router.push("/dashboard/library");
-          if (section === "collections") router.push("/dashboard/collections");
-          if (section === "queue") router.push("/dashboard/queue");
-          if (section === "projects") router.push("/dashboard/projects");
-        }}
-      />
+{/* ── Analytics Overview Cards ───────────────────────── */}
+      {isAnalyticsLoading || !analyticsData ? (
+        <DashboardStatsSkeleton />
+      ) : (
+        <AnalyticsOverview
+          stats={dashboardStats}
+          onNavigate={(section) => {
+            if (section === "tweets") router.push("/dashboard/library");
+            if (section === "collections") router.push("/dashboard/collections");
+            if (section === "queue") router.push("/dashboard/queue");
+            if (section === "projects") router.push("/dashboard/projects");
+          }}
+        />
+      )}
 
       {/* ── Continue Working Section ────────────────────────── */}
-      <ContinueWorking
-        projects={mockProjectItems}
-        onProjectAction={(proj) => {
-          if (proj.tag === "READY") {
-            handleReviewProject(proj);
-          } else {
-            handleContinueProject(proj);
-          }
-        }}
-        onNewProject={handleNewProject}
-      />
+      {isProjectsLoading || !projectsData ? (
+        <ContinueWorkingSkeleton />
+      ) : (
+        <ContinueWorking
+          projects={recentProjects}
+          onProjectAction={(proj) => {
+            if (proj.tag === "READY") {
+              handleReviewProject(proj);
+            } else {
+              handleContinueProject(proj);
+            }
+          }}
+          onNewProject={handleNewProject}
+        />
+      )}
 
       {/* ── Bottom Grid Layout ──────────────────────────────── */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 items-start">
@@ -172,15 +274,46 @@ export default function DashboardPage() {
 
       {/* ── Bottom Right Floating Action Button (FAB) ────────── */}
       <div className="fixed bottom-6 right-6 z-30 lg:bottom-10 lg:right-10">
-        <Button
-          onClick={handleNewProject}
-          size="icon"
-          className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/95 hover:scale-105 active:scale-[0.97] transition-all duration-150 cursor-pointer border border-primary/20"
-          aria-label="Create new project"
-        >
-          <Plus className="h-7 w-7 stroke-[2.5]" />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon"
+              className="h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/95 hover:scale-105 active:scale-[0.97] transition-all duration-150 cursor-pointer border border-primary/20"
+              aria-label="Create new project"
+            >
+              <Plus className="h-7 w-7 stroke-[2.5]" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60 font-sans text-xs">
+            <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+              Create from collection
+            </div>
+            {(collectionsData?.items ?? []).slice(0, 6).map((c) => (
+              <DropdownMenuItem
+                key={c.id}
+                onSelect={() => handleCreateFromCollection(c.id)}
+                className="gap-2"
+              >
+                <FolderPlus className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="truncate">{c.name}</span>
+              </DropdownMenuItem>
+            ))}
+            {(collectionsData?.items?.length ?? 0) > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuItem onSelect={handleNewProject} className="gap-2 font-semibold">
+              <Plus className="h-3.5 w-3.5" />
+              New project
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+
+      {/* ── Create Project Modal ─────────────────────────────── */}
+      <NewProjectDialog
+        open={isNewProjectOpen}
+        onOpenChange={setIsNewProjectOpen}
+        initialCollectionId={initialCollectionId}
+      />
     </div>
   );
 }
+

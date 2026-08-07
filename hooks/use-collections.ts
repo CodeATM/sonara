@@ -25,6 +25,30 @@ export function useCollections(params: CollectionListParams = {}) {
   });
 }
 
+export function useCollectionDetail(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.collections.detail(id ?? ""),
+    queryFn: () => {
+      if (!id) throw new Error("Missing collection id");
+      return CollectionService.getCollection(id);
+    },
+    enabled: Boolean(id),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useCollectionProjects(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.collections.projects(id ?? ""),
+    queryFn: () => {
+      if (!id) throw new Error("Missing collection id");
+      return CollectionService.getCollectionProjects(id);
+    },
+    enabled: Boolean(id),
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useCreateCollection() {
   const queryClient = useQueryClient();
 
@@ -65,7 +89,7 @@ export function useUpdateCollection() {
           return {
             ...old,
             items: old.items.map((collection) =>
-              collection.id === id
+              collection.id === id || collection.publicId === id
                 ? {
                     ...collection,
                     name: payload.name ?? collection.name,

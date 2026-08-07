@@ -47,6 +47,9 @@ export function useAuth() {
       if (pathname?.startsWith("/login") || pathname?.startsWith("/register")) return;
       if (Date.now() - sessionExpiredHandledAt < 5_000) return;
       sessionExpiredHandledAt = Date.now();
+      // Expire the middleware's presence cookie so a dead session doesn't
+      // cause a login ↔ dashboard redirect loop once we land on /login.
+      document.cookie = "tp_session=; Max-Age=0; Path=/";
       queryClient.clear();
       toast.error("Your session expired. Please sign in again.");
       router.replace("/login");

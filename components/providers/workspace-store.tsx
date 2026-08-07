@@ -50,21 +50,18 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Existing-tag lookup + create-on-demand so free-text tags become real tags. */
+/**
+ * Maps free-text tag names to their existing tag IDs. Tags must be created
+ * first (via the "My Tags" manager) — unknown names are silently skipped so
+ * applying a tag to a tweet never creates a tag.
+ */
 async function resolveTagIds(tagNames: string[]): Promise<string[]> {
+  if (tagNames.length === 0) return [];
   const existing = await TagService.getTags({ limit: 100 });
-  const byName = new Map(existing.items.map((tag) => [tag.name, tag.id]));
-  const ids: string[] = [];
-  for (const name of tagNames) {
-    const found = byName.get(name);
-    if (found) {
-      ids.push(found);
-    } else {
-      const created = await TagService.createTag({ name });
-      ids.push(created.id);
-    }
-  }
-  return ids;
+  const byName = new Map(existing.items.map((tag) => [tag.name.toLowerCase(), tag.id]));
+  return tagNames
+    .map((name) => byName.get(name.trim().toLowerCase()))
+    .filter((id): id is string => Boolean(id));
 }
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
@@ -275,7 +272,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }),
       async () => {
         const existing = await TagService.getTags({ limit: 100 });
-        const tag = existing.items.find((item) => item.name === tagToRemove);
+        const tag = existing.items.find((item) => item.name.toLowerCase() === tagToRemove.toLowerCase());
         if (tag) await TweetService.removeTag(tweetId, tag.id);
       },
       { success: "Tag removed", error: "Couldn't remove tag" },
@@ -414,7 +411,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       async () => {
         const existing = await TagService.getTags({ limit: 100 });
         const tagIds = existing.items
-          .filter((tag) => tagsToRemove.includes(tag.name))
+          .filter((tag) => tagsToRemove.some((name) => name.toLowerCase() === tag.name.toLowerCase()))
           .map((tag) => tag.id);
         if (tagIds.length > 0) {
           await TweetService.bulkRemoveTags({ tweetIds, tagIds });

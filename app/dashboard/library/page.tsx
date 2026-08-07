@@ -2,13 +2,12 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Search, Grid, List, RefreshCw, Check, ChevronDown, Tag, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Search, Grid, List, Check, ChevronDown, Tag, Trash2 } from "lucide-react";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspaceStore } from "@/components/providers/workspace-store";
 import { useTags, useCreateTag, useDeleteTag } from "@/hooks/use-tags";
-import { toast } from "sonner";
 import type { Tag as TagItem } from "@/types/tags";
 import { TweetCard } from "@/components/dashboard/library/tweet-card";
 import { TweetListItem } from "@/components/dashboard/library/tweet-list-item";
@@ -47,7 +46,6 @@ export default function LibraryPage() {
   
   // Selection states
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [isTagsModalOpen, setIsTagsModalOpen] = useState(false);
   const [newGlobalTagInput, setNewGlobalTagInput] = useState("");
 
@@ -86,15 +84,6 @@ export default function LibraryPage() {
     }
     const index = Math.abs(hash) % colors.length;
     return colors[index];
-  };
-
-  // Sync / Import Mock trigger
-  const handleImport = () => {
-    setIsSyncing(true);
-    setTimeout(() => {
-      setIsSyncing(false);
-      toast.success("Extension Synchronized: 3 new insights imported from your X Bookmarks!");
-    }, 1500);
   };
 
   // Filter & Sort Logic
@@ -234,15 +223,6 @@ export default function LibraryPage() {
             <Tag className="h-3.5 w-3.5 text-muted-foreground" />
             My Tags
           </Button>
-
-          <Button 
-            onClick={handleImport} 
-            disabled={isSyncing}
-            className="h-9 text-xs rounded-lg bg-primary text-primary-foreground font-semibold px-4 cursor-pointer gap-1.5 shadow-sm shadow-primary/20 hover:bg-primary/95 active:scale-98"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`} />
-            {isSyncing ? "Syncing..." : "Import Tweets"}
-          </Button>
         </div>
       }
     >
@@ -365,12 +345,6 @@ export default function LibraryPage() {
             <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-6">
               There are no captured tweets matching your current query search or filter state. Try clearing your settings or sync feeds.
             </p>
-            <Button 
-              onClick={handleImport} 
-              className="bg-primary text-primary-foreground font-semibold px-5 rounded-lg h-10 hover:bg-primary/95 cursor-pointer"
-            >
-              Sync Feeds Now
-            </Button>
           </div>
         ) : viewMode === "grid" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

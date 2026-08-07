@@ -16,6 +16,8 @@ export function AnalyticsOverview({ stats, onNavigate }: AnalyticsOverviewProps)
   // Bar heights for the mini bar chart (Tweets Collected)
   const barHeights = stats.tweetsCollected.history;
   const maxBarHeight = Math.max(...barHeights, 1);
+  const trendValue = stats.tweetsCollected.trendPercentage;
+  const trendIsPositive = trendValue >= 0;
 
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -25,8 +27,8 @@ export function AnalyticsOverview({ stats, onNavigate }: AnalyticsOverviewProps)
         metric={stats.tweetsCollected.total.toLocaleString()}
         metadata={`+${stats.tweetsCollected.todayChange} today`}
         trend={{
-          value: `+${stats.tweetsCollected.trendPercentage}%`,
-          isPositive: true,
+          value: `${trendIsPositive ? "+" : ""}${trendValue}%`,
+          isPositive: trendIsPositive,
         }}
         linkText="View Library"
         onLinkClick={() => onNavigate?.("tweets")}

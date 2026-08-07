@@ -10,6 +10,7 @@ export interface TweetTagRef {
  */
 export interface Tweet {
   id: string;
+  publicId: string;
   userId: string;
   tweetId: string;
   text: string;

@@ -1,0 +1,33 @@
+"use client";
+
+import * as React from "react";
+import type { Project } from "@/types/projects";
+import { ArticleProject } from "./article/article-project";
+import { ThreadProject } from "./thread/thread-project";
+import { NewsletterProject } from "./newsletter/newsletter-project";
+import { SocialPostProject } from "./social-post/social-post-project";
+import { CustomProject } from "./custom/custom-project";
+
+// Project type renderers registry
+const PROJECT_RENDERERS: Record<string, React.ComponentType<{ project: Project }>> = {
+  article: ArticleProject,
+  twitter_thread: ThreadProject,
+  newsletter: NewsletterProject,
+  research_brief: CustomProject,
+  custom: CustomProject,
+};
+
+export interface ProjectWorkspaceProps {
+  project: Project;
+}
+
+export function ProjectWorkspace({ project }: ProjectWorkspaceProps) {
+  // Safe lookup for type-specific renderer, fallback to Custom renderer
+  const Renderer = PROJECT_RENDERERS[project.type] || CustomProject;
+
+  return (
+    <div className="w-full h-full min-h-screen bg-background text-foreground font-sans">
+      <Renderer project={project} />
+    </div>
+  );
+}
