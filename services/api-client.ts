@@ -49,6 +49,17 @@ const DEFAULT_TRANSIENT_RETRIES = 2;
 /** Dispatched when the backend definitively rejects the session. */
 export const SESSION_EXPIRED_EVENT = "tp:session-expired";
 
+/**
+ * True once the refresh endpoint has DEFINITIVELY rejected the session
+ * (401/403), until the next successful refresh. Distinct from "transient
+ * failure" — a network blip must never mark the session dead.
+ */
+let sessionDefinitelyDead = false;
+
+export function isSessionDefinitelyDead(): boolean {
+  return sessionDefinitelyDead;
+}
+
 interface RawResult {
   ok: boolean;
   status: number;
@@ -105,10 +116,14 @@ async function doRefreshSession(): Promise<boolean> {
     clearTimeout(timer);
   }
 
-  if (response.ok) return true;
+  if (response.ok) {
+    sessionDefinitelyDead = false;
+    return true;
+  }
 
   lastRefreshFailedAt = Date.now();
   if (response.status === 401 || response.status === 403) {
+    sessionDefinitelyDead = true;
     emitSessionExpired();
   }
   return false;
@@ -249,6 +264,9 @@ export async function fetchClient<T>(
       : errorBody.error?.message ?? `Request failed with status ${result.status}`;
     throw new ApiError(message, result.status, errorBody.error?.code, result.data);
   }
+
+  // Any successful response proves the session is alive again.
+  sessionDefinitelyDead = false;
 
   return {
     data: result.data as T,

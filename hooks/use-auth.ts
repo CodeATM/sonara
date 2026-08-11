@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import * as AuthService from "@/services/auth";
-import { ApiError } from "@/services/api-client";
+import { ApiError, SESSION_EXPIRED_EVENT, isSessionDefinitelyDead } from "@/services/api-client";
 import type { AuthUser } from "@/types/auth";
 
 const AUTH_QUERY_KEY = ["auth", "me"] as const;
@@ -41,22 +41,38 @@ export function useAuth() {
 
   // One session-expired listener shared by every mounted consumer. The api-client
   // only emits this when the refresh endpoint definitively rejects the session,
-  // so it never fires on a transient network failure.
+  // so it never fires on a transient network failure. The backend clears the
+  // auth cookies in that same 401/403 response, so the middleware's presence
+  // gate releases and /login renders (no dashboard redirect loop).
   useEffect(() => {
     const onSessionExpired = () => {
       if (pathname?.startsWith("/login") || pathname?.startsWith("/register")) return;
       if (Date.now() - sessionExpiredHandledAt < 5_000) return;
       sessionExpiredHandledAt = Date.now();
-      // Expire the middleware's presence cookie so a dead session doesn't
-      // cause a login ↔ dashboard redirect loop once we land on /login.
-      document.cookie = "tp_session=; Max-Age=0; Path=/";
       queryClient.clear();
       toast.error("Your session expired. Please sign in again.");
       router.replace("/login");
     };
-    window.addEventListener("tp:session-expired", onSessionExpired);
-    return () => window.removeEventListener("tp:session-expired", onSessionExpired);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
   }, [pathname, queryClient, router]);
+
+  // Fallback: the /auth/me query resolved to `null` (definitive 401/403) AND the
+  // refresh endpoint has already confirmed the session is dead. Route to /login
+  // instead of leaving the shell on a placeholder dashboard. Gated on
+  // isSessionDefinitelyDead() so a transient network blip can never log the
+  // user out. The backend cleared the auth cookies in the rejecting response,
+  // so the middleware lets /login render.
+  useEffect(() => {
+    if (isLoading) return;
+    if (user !== null) return;
+    if (!isSessionDefinitelyDead()) return;
+    if (pathname?.startsWith("/login") || pathname?.startsWith("/register")) return;
+    if (Date.now() - sessionExpiredHandledAt < 5_000) return;
+    sessionExpiredHandledAt = Date.now();
+    queryClient.clear();
+    router.replace("/login");
+  }, [isLoading, user, pathname, queryClient, router]);
 
   const logout = async () => {
     try {

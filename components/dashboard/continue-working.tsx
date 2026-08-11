@@ -9,12 +9,14 @@ import { ProjectItem } from "@/lib/mock-dashboard-data";
 export interface ContinueWorkingProps {
   projects: ProjectItem[];
   onProjectAction?: (project: ProjectItem) => void;
+  onProjectRegenerate?: (project: ProjectItem) => void;
   onNewProject?: () => void;
 }
 
 export function ContinueWorking({
   projects,
   onProjectAction,
+  onProjectRegenerate,
   onNewProject,
 }: ContinueWorkingProps) {
   return (
@@ -39,6 +41,7 @@ export function ContinueWorking({
             key={proj.id}
             project={proj}
             onAction={onProjectAction}
+            onRegenerate={onProjectRegenerate}
           />
         ))}
 

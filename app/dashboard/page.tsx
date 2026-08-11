@@ -186,8 +186,13 @@ collections: {
     router.push(`/dashboard/projects/${project?.publicId ?? project?.id ?? ""}`);
   };
 
-  const handleReviewProject = (project: ProjectItem) => {
+const handleReviewProject = (project: ProjectItem) => {
     router.push(`/dashboard/projects/${project.publicId ?? project.id}`);
+  };
+
+  const handleRegenerateProject = (project: ProjectItem) => {
+    const base = `/dashboard/projects/${project.publicId ?? project.id}`;
+    router.push(`${base}?regenerate=1`);
   };
 
   const handleNewProject = () => {
@@ -239,6 +244,7 @@ collections: {
               handleContinueProject(proj);
             }
           }}
+          onProjectRegenerate={handleRegenerateProject}
           onNewProject={handleNewProject}
         />
       )}
@@ -289,9 +295,9 @@ collections: {
               Create from collection
             </div>
             {(collectionsData?.items ?? []).slice(0, 6).map((c) => (
-              <DropdownMenuItem
+<DropdownMenuItem
                 key={c.id}
-                onSelect={() => handleCreateFromCollection(c.id)}
+                onSelect={() => handleCreateFromCollection(c.publicId ?? c.id)}
                 className="gap-2"
               >
                 <FolderPlus className="h-3.5 w-3.5 text-muted-foreground" />

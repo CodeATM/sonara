@@ -20,6 +20,8 @@ Welcome to the **Sonara Dashboard Engineering Handbook**. This repository houses
    - Operationalizing KISS, DRY, SOLID, composition over inheritance, and consistency.
 7. [🔮 Future Development](future-development.md)
    - How to seamlessly introduce new dashboard modules (Podcasts, Media Library, Analytics, Billing) without refactoring the core platform architecture.
+8. [🎙️ Podcast Script Module](podcast-integration.md)
+   - Full engineering record of the Podcast Script feature: architecture charts, component-by-component wiring, data model, generation/editor/autosave flows, and implementation rationale.
 
 ---
 

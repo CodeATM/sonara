@@ -16,7 +16,6 @@ import {
   verticalListSortingStrategy,
   arrayMove,
 } from "@dnd-kit/sortable";
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
 import type { Tweet } from "@/types/tweets";

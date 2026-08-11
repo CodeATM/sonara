@@ -93,8 +93,11 @@ export function NewProjectDialog({ open, onOpenChange, initialCollectionId = "",
   const { data: collectionsData, isLoading: isLoadingCollections } = useCollections({ limit: 100 });
   const createProject = useCreateProject(collectionId);
 
+  // The backend resolves collections by their public id, NOT the internal row
+  // id. Prefer publicId so a created project actually references the selected
+  // collection (previously the internal id was sent -> COLLECTION_NOT_FOUND).
   const collectionOptions = (collectionsData?.items ?? []).map((c) => ({
-    value: c.id,
+    value: c.publicId ?? c.id,
     label: c.name,
   }));
 
@@ -183,7 +186,14 @@ export function NewProjectDialog({ open, onOpenChange, initialCollectionId = "",
               <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Source collection
               </Label>
-              {isLoadingCollections ? (
+              {initialCollectionId ? (
+                // Creating from a collection page: the collection is already
+                // fixed (its publicId), so no selector is shown.
+                <div className="rounded-md border border-border/30 bg-secondary/20 px-3 py-2 text-sm text-foreground">
+                  {collectionOptions.find((c) => c.value === selectedCollectionId)?.label ??
+                    "This collection"}
+                </div>
+              ) : isLoadingCollections ? (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Loading collections...

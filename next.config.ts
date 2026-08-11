@@ -14,6 +14,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Lint runs separately via `npm run lint`; the Next build's own lint pass
+  // has proved unreliable (stale .next/cache/eslint artifacts).
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   async rewrites() {
     const target = process.env.API_PROXY_TARGET?.trim();
     if (!target && process.env.NODE_ENV === "production") {

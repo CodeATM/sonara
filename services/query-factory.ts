@@ -44,4 +44,17 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.projects.all(), "detail", id] as const,
     outputs: (id: string) => [...queryKeys.projects.all(), "outputs", id] as const,
   },
+  articles: {
+    all: () => [...queryKeys.all, "articles"] as const,
+    detail: (projectId: string) => [...queryKeys.articles.all(), "detail", projectId] as const,
+    versions: (projectId: string) => [...queryKeys.articles.all(), "versions", projectId] as const,
+  },
+  podcastScripts: {
+    all: () => [...queryKeys.all, "podcast-scripts"] as const,
+    detail: (projectId: string) => [...queryKeys.podcastScripts.all(), "detail", projectId] as const,
+  },
+  generations: {
+    all: () => [...queryKeys.all, "generations"] as const,
+    detail: (id: string) => [...queryKeys.generations.all(), "detail", id] as const,
+  },
 };

@@ -2,69 +2,21 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { BookOpen, AlertTriangle, FileText } from "lucide-react";
+import { useParams, useSearchParams } from "next/navigation";
+import { BookOpen, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
-import { useProject, useProjectOutputs } from "@/hooks/use-projects";
+import { useProject } from "@/hooks/use-projects";
 import { ApiError } from "@/services/api-client";
 import { useSetBreadcrumbLabel } from "@/components/layout/breadcrumb-context";
-import type { ProjectOutputStatus, ProjectStatus, ProjectType } from "@/types/projects";
 
-const PROJECT_STATUS_LABELS: Record<ProjectStatus, { label: string; variant: "default" | "secondary" | "success" | "warning" | "outline" }> = {
-  planning: { label: "Planning", variant: "outline" },
-  active: { label: "Active", variant: "secondary" },
-  in_review: { label: "In review", variant: "warning" },
-  completed: { label: "Completed", variant: "success" },
-  archived: { label: "Archived", variant: "outline" },
-};
-
-const TYPE_LABELS: Record<ProjectType, string> = {
-  podcast: "Podcast",
-  article: "Article",
-  newsletter: "Newsletter",
-  research_brief: "Research Brief",
-  twitter_thread: "Twitter Thread",
-  custom: "Custom",
-};
-
-const OUTPUT_STATUS_LABELS: Record<ProjectOutputStatus, { label: string; variant: "default" | "secondary" | "success" | "warning" | "outline" }> = {
-  draft: { label: "Draft", variant: "outline" },
-  generating: { label: "Generating", variant: "warning" },
-  ready: { label: "Ready", variant: "secondary" },
-  published: { label: "Published", variant: "success" },
-  failed: { label: "Failed", variant: "outline" },
-};
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function formatRelative(iso: string): string {
-  const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
-  return formatDate(iso);
-}
-
-import { useRouter } from "next/navigation";
 import { ProjectWorkspace } from "@/components/projects/project-workspace";
 
 export default function ProjectDetailPage() {
   const params = useParams();
   const id = params?.id as string;
-  const router = useRouter();
+  const searchParams = useSearchParams();
+  const regenerate = searchParams?.get("regenerate") === "1";
 
   const {
     data: project,
@@ -80,13 +32,6 @@ export default function ProjectDetailPage() {
       setBreadcrumbLabel(`/dashboard/projects/${id}`, project.name);
     }
   }, [project?.name, id, setBreadcrumbLabel]);
-
-  // Route podcast projects directly to AI Studio
-  React.useEffect(() => {
-    if (project?.type === "podcast") {
-      router.replace("/dashboard/studio");
-    }
-  }, [project?.type, router]);
 
   if (isLoading) {
     return (
@@ -145,14 +90,5 @@ export default function ProjectDetailPage() {
     );
   }
 
-  // If podcast, we already triggered redirection in useEffect, show loader in the meantime
-  if (project.type === "podcast") {
-    return (
-      <div className="w-full px-6 md:px-10 py-8 space-y-6">
-        <Skeleton className="w-full h-40 rounded-xl" />
-      </div>
-    );
-  }
-
-  return <ProjectWorkspace project={project} />;
+  return <ProjectWorkspace project={project} regenerate={regenerate} />;
 }

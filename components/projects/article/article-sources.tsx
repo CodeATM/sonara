@@ -7,9 +7,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Database, Search, Sparkles, Plus, Calendar, ArrowUpRight } from "lucide-react";
+import { Database, Search, Sparkles, Plus, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { TweetInsightDialog } from "@/components/projects/article/tweet-insight-dialog";
+import { CollectionAnalysisDialog } from "@/components/projects/article/collection-analysis-dialog";
 
 export interface ArticleSourcesProps {
   collection?: Collection;
@@ -24,6 +25,7 @@ export function ArticleSources({
 }: ArticleSourcesProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [inspectedTweet, setInspectedTweet] = React.useState<Tweet | null>(null);
+  const [isAnalysisOpen, setIsAnalysisOpen] = React.useState(false);
 
   const filteredTweets = React.useMemo(() => {
     if (!searchQuery.trim()) return tweets;
@@ -61,13 +63,14 @@ export function ArticleSources({
             {collection?.name || "AI Agents Research"}
           </h3>
           <span className="text-[11px] text-muted-foreground block font-medium">
-            {tweets.length} Tweets &bull; {tagCount || 8} Tags
+            {tweets.length} Tweets &bull; {tagCount} Tags
           </span>
         </div>
 
         <Button
           variant="outline"
           size="sm"
+          onClick={() => setIsAnalysisOpen(true)}
           className="w-full h-8 font-semibold text-xs rounded-lg border-border/40 hover:bg-secondary/40 gap-1.5 cursor-pointer"
         >
           <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -166,88 +169,21 @@ export function ArticleSources({
       </div>
 
       {/* Tweet Details Dialog for inspecting */}
-      {inspectedTweet && (
-        <Dialog open={Boolean(inspectedTweet)} onOpenChange={() => setInspectedTweet(null)}>
-          <DialogContent className="max-w-md bg-card border-border/80 p-6">
-            <DialogHeader className="space-y-4">
-              <DialogTitle className="flex items-center gap-2.5">
-                <Avatar className="h-9 w-9 border border-border/20">
-                  {inspectedTweet.authorAvatarUrl && (
-                    <AvatarImage src={inspectedTweet.authorAvatarUrl} alt={inspectedTweet.authorName} className="object-cover" />
-                  )}
-                  <AvatarFallback className="bg-secondary text-foreground text-xs font-semibold">
-                    {inspectedTweet.authorName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="text-left min-w-0 leading-none">
-                  <h4 className="font-bold text-sm text-foreground">{inspectedTweet.authorName}</h4>
-                  <span className="text-xs text-muted-foreground mt-0.5 block">@{inspectedTweet.authorHandle}</span>
-                </div>
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Captured insight detail, saved in collection {collection?.name}.
-              </DialogDescription>
-            </DialogHeader>
+      <TweetInsightDialog
+        tweet={inspectedTweet}
+        collectionName={collection?.name}
+        onClose={() => setInspectedTweet(null)}
+        onInsert={onInsertSource}
+      />
 
-            <div className="space-y-4 pt-2">
-              <p className="text-sm text-foreground leading-relaxed bg-secondary/15 p-4 rounded-xl border border-border/5 whitespace-pre-wrap select-text">
-                {inspectedTweet.text}
-              </p>
-
-              <div className="flex flex-wrap gap-1.5 items-center">
-                <span className="text-[10px] font-bold text-muted-foreground uppercase mr-1">Tags:</span>
-                {inspectedTweet.tags.length === 0 ? (
-                  <span className="text-xs text-muted-foreground italic">none</span>
-                ) : (
-                  inspectedTweet.tags.map((t) => (
-                    <Badge key={t.id} variant="secondary" className="text-[10px] font-semibold">
-                      #{t.name.toLowerCase()}
-                    </Badge>
-                  ))
-                )}
-              </div>
-
-              {/* metrics indicators */}
-              <div className="grid grid-cols-3 gap-3 border-t border-b border-border/10 py-3 text-center text-xs font-semibold text-muted-foreground select-none">
-                <div>
-                  <span className="text-foreground block font-bold">{inspectedTweet.metricsLikes}</span>
-                  Likes
-                </div>
-                <div>
-                  <span className="text-foreground block font-bold">{inspectedTweet.metricsRetweets}</span>
-                  Retweets
-                </div>
-                <div>
-                  <span className="text-foreground block font-bold">{inspectedTweet.metricsReplies}</span>
-                  Replies
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3.5 mt-4 pt-2 justify-end">
-              {inspectedTweet.sourceUrl && (
-                <Button asChild variant="outline" size="sm" className="h-9 font-semibold text-xs border-border/60">
-                  <a href={inspectedTweet.sourceUrl} target="_blank" rel="noopener noreferrer" className="gap-1">
-                    View on X
-                    <ArrowUpRight className="h-3 w-3" />
-                  </a>
-                </Button>
-              )}
-              <Button
-                size="sm"
-                onClick={() => {
-                  onInsertSource(inspectedTweet);
-                  setInspectedTweet(null);
-                }}
-                className="h-9 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95"
-              >
-                Insert Reference
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
-
+      {/* Collection analysis dialog */}
+      <CollectionAnalysisDialog
+        collection={collection}
+        tweets={tweets}
+        open={isAnalysisOpen}
+        onOpenChange={setIsAnalysisOpen}
+        onInsertSource={onInsertSource}
+      />
     </aside>
   );
 }

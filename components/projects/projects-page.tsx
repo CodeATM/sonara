@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   FolderOpen,
   Sparkles,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -209,9 +210,20 @@ function ProjectCardItem({ project, collectionName, viewMode, onOpen }: ProjectC
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40 font-sans text-xs">
+          <DropdownMenuContent align="end" className="w-44 font-sans text-xs">
             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onOpen(project); }}>
               Open project
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(
+                  `/dashboard/projects/${project.publicId ?? project.id}?regenerate=1`
+                );
+              }}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Regenerate
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={(e) => {
@@ -257,9 +269,20 @@ function ProjectCardItem({ project, collectionName, viewMode, onOpen }: ProjectC
                   <MoreHorizontal className="h-3.5 w-3.5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40 font-sans text-xs">
+              <DropdownMenuContent align="end" className="w-44 font-sans text-xs">
                 <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onOpen(project); }}>
                   Open project
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    router.push(
+                      `/dashboard/projects/${project.publicId ?? project.id}?regenerate=1`
+                    );
+                  }}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Regenerate
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={(e) => {
@@ -703,7 +726,7 @@ export function ProjectsPage() {
         <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
           <AlertTriangle className="h-10 w-10 text-destructive/60" />
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-foreground">Couldn't load projects</p>
+            <p className="text-sm font-semibold text-foreground">Couldn&apos;t load projects</p>
             <p className="text-xs text-muted-foreground max-w-xs">
               {error instanceof Error ? error.message : "Something went wrong."}
             </p>
@@ -729,7 +752,7 @@ export function ProjectsPage() {
         />
       )}
 
-      {!isLoading && !isError && data?.items?.length > 0 && filteredProjects.length === 0 && (
+      {!isLoading && !isError && (data?.items?.length ?? 0) > 0 && filteredProjects.length === 0 && (
         <EmptyState
           icon={<Search className="h-8 w-8 text-muted-foreground/60" />}
           title="No matching projects"

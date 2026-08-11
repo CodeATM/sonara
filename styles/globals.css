@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @layer base {
   :root {
@@ -456,4 +457,186 @@
 }
 .lp-feature-card:hover {
   transform: translateY(-2px);
+}
+
+/* ─── Article body (editor + preview share this so formatting is identical) ── */
+@layer components {
+  .article-body {
+    color: var(--foreground);
+    font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+    font-size: 1rem;
+    line-height: 1.75;
+    overflow-wrap: break-word;
+  }
+
+  .article-body :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--foreground);
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0;
+  }
+  .article-body h1 {
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.75rem;
+  }
+  .article-body h2 {
+    font-size: 1.6rem;
+    letter-spacing: -0.015em;
+    margin-top: 2.25rem;
+    margin-bottom: 0.75rem;
+  }
+  .article-body h3 {
+    font-size: 1.3rem;
+    margin-top: 1.75rem;
+    margin-bottom: 0.625rem;
+  }
+  .article-body h4 {
+    font-size: 1.125rem;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .article-body h5 {
+    font-size: 1rem;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+  .article-body h6 {
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .article-body p {
+    margin: 0.875rem 0;
+  }
+  .article-body a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .article-body a:hover {
+    opacity: 0.85;
+  }
+
+  /* X/Twitter citation links render as a compact source chip (logo badge)
+     instead of the full URL. The URL text stays in the DOM (font-size: 0) so
+     the draft round-trips exactly; the chip is a pure style layer that works
+     in both the editor and the preview. */
+  .article-body a[href*="x.com"],
+  .article-body a[href*="twitter.com"] {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.25rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.375rem;
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+    text-decoration: none;
+    font-size: 0;
+    line-height: 1;
+  }
+  .article-body a[href*="x.com"]::before,
+  .article-body a[href*="twitter.com"]::before {
+    content: "";
+    width: 0.85rem;
+    height: 0.85rem;
+    flex-shrink: 0;
+    background-color: var(--primary);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .article-body a[href*="x.com"]:hover,
+  .article-body a[href*="twitter.com"]:hover {
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    opacity: 1;
+  }
+  .article-body strong {
+    color: var(--foreground);
+    font-weight: 700;
+  }
+  .article-body ul,
+  .article-body ol {
+    margin: 0.875rem 0;
+    padding-left: 1.5rem;
+  }
+  .article-body ul {
+    list-style: disc;
+  }
+  .article-body ol {
+    list-style: decimal;
+  }
+  .article-body li {
+    margin: 0.3rem 0;
+  }
+  .article-body blockquote {
+    border-left: 3px solid color-mix(in srgb, var(--primary) 60%, transparent);
+    background: var(--muted);
+    padding: 0.75rem 1rem;
+    margin: 1rem 0;
+    border-radius: 0.375rem;
+    color: var(--muted-foreground);
+  }
+  .article-body pre {
+    background: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .article-body code {
+    background: var(--muted);
+    border-radius: 0.25rem;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.85em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .article-body pre code {
+    background: transparent;
+    padding: 0;
+    color: inherit;
+  }
+  .article-body hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2rem 0;
+  }
+  .article-body .summary {
+    font-size: 1.1em;
+    color: var(--muted-foreground);
+    font-style: italic;
+  }
+  .article-body .callout {
+    border-left: 3px solid color-mix(in srgb, var(--primary) 60%, transparent);
+    background: color-mix(in srgb, var(--primary) 6%, transparent);
+    padding: 0.75rem 1rem;
+    border-radius: 0.375rem;
+  }
+  .article-body .source-badge {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0.25rem;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+    border-radius: 0.25rem;
+    white-space: nowrap;
+  }
+  .article-body .code-block {
+    background: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    overflow-x: auto;
+  }
 }

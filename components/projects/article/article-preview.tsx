@@ -4,78 +4,110 @@ import * as React from "react";
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
 import type { Tweet } from "@/types/tweets";
+import type { ArticleDraft } from "@/types/articles";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ArrowLeft, BookOpen, Share2, Globe, Sparkles, ExternalLink, Database } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ArrowLeft, Share2, Globe, ExternalLink, Database } from "lucide-react";
+import { draftToHtml } from "@/lib/article/convert";
 
 export interface ArticlePreviewProps {
   project: Project;
   collection?: Collection;
   tweets: Tweet[];
-  content: string;
+  /** The canonical draft — the preview renders the sanitized projection of it. */
+  draft: ArticleDraft;
   onBackToEditor: () => void;
+}
+
+interface Citation {
+  id: string;
+  title: string;
+  source: string;
+  url: string | null;
+}
+
+/** Resolve every source reference in the draft against the collection's tweets. */
+function resolveCitations(draft: ArticleDraft, tweets: Tweet[]): Citation[] {
+  const ids = new Set<string>();
+  for (const section of draft.sections) {
+    for (const block of section.blocks) {
+      for (const id of block.sourceIds ?? []) ids.add(id);
+      if (block.sourceId) ids.add(block.sourceId);
+    }
+  }
+
+  const byId = new Map<string, Tweet>();
+  const byPublicId = new Map<string, Tweet>();
+  for (const tweet of tweets) {
+    byId.set(tweet.id, tweet);
+    byPublicId.set(tweet.publicId, tweet);
+  }
+
+  const citations: Citation[] = [];
+  let ordinal = 1;
+  for (const id of ids) {
+    const tweet = byId.get(id) ?? byPublicId.get(id);
+    if (!tweet) continue;
+    citations.push({
+      id: String(ordinal++),
+      title: tweet.authorName,
+      source: `@${tweet.authorHandle} — ${tweet.text}`,
+      url: tweet.sourceUrl || null,
+    });
+  }
+  return citations;
+}
+
+/** Word count across the whole draft (title + summary + all sections). */
+function draftWordCount(draft: ArticleDraft): number {
+  const text = [draft.title, draft.subtitle ?? "", draft.summary ?? ""]
+    .concat(
+      draft.sections.flatMap((section) => [
+        section.heading,
+        ...section.blocks.flatMap((block) => [
+          block.text ?? "",
+          ...(block.items ?? []),
+        ]),
+      ])
+    )
+    .join(" ")
+    .trim();
+  return text ? text.split(/\s+/).filter(Boolean).length : 0;
+}
+
+/**
+ * The editor renders inline source-reference nodes as badge chips (its
+ * NodeView). Static HTML has no NodeView, so render the same badge markup so
+ * the preview is pixel-identical to the editor.
+ */
+function renderSourceBadges(html: string): string {
+  return html.replace(
+    /<span data-type="source-reference" data-tweet-ids="[^"]*" data-count="(\d+)"><\/span>/g,
+    (_match, count: string) => {
+      const n = Number(count || 1);
+      return `<span class="source-badge" data-type="source-reference">[ ${n} source${n === 1 ? "" : "s"} ]</span>`;
+    }
+  );
 }
 
 export function ArticlePreview({
   project,
-  collection,
   tweets,
-  content,
+  draft,
   onBackToEditor,
 }: ArticlePreviewProps) {
-  
-  // Calculate dynamic stats
-  const wordCount = React.useMemo(() => {
-    const tempDiv = typeof document !== "undefined" ? document.createElement("div") : null;
-    if (!tempDiv) return 0;
-    tempDiv.innerHTML = content;
-    const text = tempDiv.textContent || tempDiv.innerText || "";
-    const cleanText = text.trim();
-    if (!cleanText) return 0;
-    return cleanText.split(/\s+/).filter(Boolean).length;
-  }, [content]);
+  const previewHtml = React.useMemo(() => renderSourceBadges(draftToHtml(draft)), [draft]);
+  const citations = React.useMemo(() => resolveCitations(draft, tweets), [draft, tweets]);
 
+  const wordCount = draftWordCount(draft);
   const readTime = Math.max(1, Math.ceil(wordCount / 200));
 
-  // Count source references in content
-  const sourceRefsCount = React.useMemo(() => {
-    const tempDiv = typeof document !== "undefined" ? document.createElement("div") : null;
-    if (!tempDiv) return 0;
-    tempDiv.innerHTML = content;
-    const refs = tempDiv.querySelectorAll('span[data-type="source-reference"]');
-    let total = 0;
-    refs.forEach((ref) => {
-      const countAttr = ref.getAttribute("data-count");
-      total += countAttr ? parseInt(countAttr, 10) : 1;
-    });
-    return total;
-  }, [content]);
-
-  // Format the document content to replace source reference spans with styled mock links
-  const formattedContent = React.useMemo(() => {
-    if (typeof window === "undefined") return content;
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = content;
-
-    const refs = tempDiv.querySelectorAll('span[data-type="source-reference"]');
-    refs.forEach((ref, index) => {
-      const count = ref.getAttribute("data-count") || "1";
-      const badge = document.createElement("span");
-      badge.className = "inline-flex items-center mx-1 px-1.5 py-0.5 text-[9px] font-bold bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded cursor-pointer select-none font-sans";
-      badge.textContent = `[ ${count} sources ]`;
-      ref.parentNode?.replaceChild(badge, ref);
-    });
-
-    return tempDiv.innerHTML;
-  }, [content]);
-
   return (
-    <div className="w-full min-h-screen bg-[#0d0d0e] text-[#f4f4f5] flex flex-col font-serif select-text">
-      
+    <div className="dark w-full min-h-screen bg-[#0d0d0e] text-[#f4f4f5] flex flex-col font-sans select-text">
+
       {/* Top Preview Control Header */}
       <header className="h-16 border-b border-border/10 flex items-center justify-between px-4 md:px-8 shrink-0 bg-[#0d0d0e]/80 backdrop-blur sticky top-0 z-15 font-sans select-none">
-        
+
         {/* Back Button */}
         <Button
           onClick={onBackToEditor}
@@ -93,7 +125,7 @@ export function ArticlePreview({
             Preview Mode
           </span>
           <span className="text-[10px] text-muted-foreground mt-1.5 font-semibold">
-            {readTime} min read &bull; {wordCount} Words &bull; {sourceRefsCount || tweets.length} Sources
+            {readTime} min read &bull; {wordCount} Words &bull; {citations.length} Sources
           </span>
         </div>
 
@@ -120,14 +152,11 @@ export function ArticlePreview({
       {/* Main Preview Container */}
       <main className="flex-1 overflow-y-auto py-16 px-6 flex flex-col items-center bg-[#0d0d0e]">
         <article className="max-w-2xl w-full space-y-8">
-          
-          {/* Header Info */}
+
+          {/* Header Info — title/summary live in the article body below so the
+              preview shows exactly the same formatting as the editor. */}
           <div className="space-y-6 text-center select-none font-sans">
             <span className="text-[10px] font-extrabold text-primary uppercase tracking-widest block">Featured Editorial</span>
-            
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground font-sans leading-tight">
-              {project.name || "The Sonic Topography of the Modern Web"}
-            </h1>
 
             {/* Author Block */}
             <div className="flex items-center justify-center gap-3">
@@ -138,29 +167,17 @@ export function ArticlePreview({
               </Avatar>
               <div className="text-left leading-none font-sans">
                 <p className="font-bold text-xs text-foreground">Sonara Editor</p>
-                <span className="text-[10px] text-muted-foreground mt-1 block">Drafted &bull; October 24, 2026</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">
+                  Drafted from {project.collection?.name ?? "source collection"}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Art Illustration Image */}
-          <div className="space-y-2.5 pt-4 select-none">
-            <div className="overflow-hidden rounded-xl border border-border/10 bg-secondary/10 shadow-lg">
-              <img
-                src="/sonic_topography.png"
-                alt="Sonic Art Installation"
-                className="w-full h-80 object-cover hover:scale-[1.01] transition-transform duration-500"
-              />
-            </div>
-            <p className="text-[11px] text-muted-foreground text-center font-sans italic">
-              Visualizing audio landscapes through generative models.
-            </p>
-          </div>
-
-          {/* Rendered content */}
+          {/* Rendered content — the exact editor HTML, styled by .article-body */}
           <div
-            className="prose prose-purple dark:prose-invert max-w-none text-[#e4e4e7] leading-relaxed text-[15px] space-y-6 font-serif pt-6 select-text"
-            dangerouslySetInnerHTML={{ __html: formattedContent }}
+            className="article-body max-w-none pt-6 select-text"
+            dangerouslySetInnerHTML={{ __html: previewHtml }}
           />
 
           {/* Footnotes / Sources Citation */}
@@ -170,30 +187,41 @@ export function ArticlePreview({
               Citations & Sources
             </h4>
 
-            <div className="space-y-3">
-              {[
-                { id: 1, title: "Sonic Audio in UI Design", source: "Journal of Digital Interaction, Vol. 14, Issue 2" },
-                { id: 2, title: "Cognitive Load and Acoustic Environments", source: "Peterson, D., & Vance, A. (2025)" },
-                { id: 3, title: "The Aesthetics of Silence in Computing", source: "Symposium on Minimalist Interfaces" },
-                { id: 4, title: "Advances in High-Fidelity Synthetic Voice Models", source: "AI Research Institute Annual Review" },
-              ].map((cite) => (
-                <div key={cite.id} className="text-xs text-muted-foreground flex items-baseline gap-2 pb-2.5 border-b border-border/5">
-                  <span className="font-bold text-primary shrink-0">{cite.id}.</span>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-semibold text-foreground">{cite.title}</span> &bull; {cite.source}
+            {citations.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No tweet sources are referenced in this draft yet. Insert sources from the collection to build the citation list.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {citations.map((cite) => (
+                  <div key={cite.id} className="text-xs text-muted-foreground flex items-baseline gap-2 pb-2.5 border-b border-border/5">
+                    <span className="font-bold text-primary shrink-0">{cite.id}.</span>
+                    <div className="flex-1 min-w-0">
+                      <span className="font-semibold text-foreground">{cite.title}</span>
+                      <span className="block text-[11px] leading-relaxed mt-0.5 line-clamp-2">{cite.source}</span>
+                    </div>
+                    {cite.url ? (
+                      <a
+                        href={cite.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] text-primary hover:text-primary/80 font-bold flex items-center gap-0.5 cursor-pointer shrink-0"
+                      >
+                        View Source
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : (
+                      <span className="text-[10px] font-bold text-muted-foreground/50 shrink-0">Saved Tweet</span>
+                    )}
                   </div>
-                  <button className="text-[10px] text-primary hover:text-primary/80 font-bold flex items-center gap-0.5 cursor-pointer">
-                    View Source
-                    <ExternalLink className="h-2.5 w-2.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
 
         </article>
       </main>
-      
+
     </div>
   );
 }

@@ -58,9 +58,11 @@ function isPublicAsset(pathname: string): boolean {
  * token rolls over. Instead, `tp_session` signals "a live session exists" and
  * lets the page through; the client's `useAuth`/`getMe` then transparently
  * refreshes the access token in the background. Only when the session is truly
- * gone (logout clears `tp_session`) do we send the user to /login.
+ * gone (logout, or the backend clears the cookies when a refresh is rejected)
+ * do we send the user to /login.
  */
 const SESSION_COOKIE = "tp_session";
+const ACCESS_TOKEN_COOKIE = "tp_access_token";
 
 export function middleware(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
@@ -72,9 +74,15 @@ export function middleware(request: NextRequest): NextResponse {
 
   const sessionCookie = request.cookies.get(SESSION_COOKIE);
   const hasSession = Boolean(sessionCookie?.value);
+  // A fresh access-token cookie means the user was active within the last
+  // ~15 minutes. Guest pages only bounce to /dashboard for those users; when
+  // the access token has expired, the user may land on /login and either sign
+  // in or navigate to /dashboard (which transparently refreshes).
+  const accessTokenCookie = request.cookies.get(ACCESS_TOKEN_COOKIE);
+  const hasFreshAccessToken = Boolean(accessTokenCookie?.value);
 
   // Authenticated user on a guest-only auth page → send to dashboard
-  if (isGuestRoute(pathname) && hasSession) {
+  if (isGuestRoute(pathname) && hasSession && hasFreshAccessToken) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 

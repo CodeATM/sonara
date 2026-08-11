@@ -245,8 +245,8 @@ export default function CollectionDetailPage() {
       <NewProjectDialog
         open={isCreateProjectOpen}
         onOpenChange={setIsCreateProjectOpen}
-        collectionId={id}
-        initialCollectionId={id}
+        collectionId={collection.publicId ?? id}
+        initialCollectionId={collection.publicId ?? id}
       />
 
       {/* Rename dialog */}

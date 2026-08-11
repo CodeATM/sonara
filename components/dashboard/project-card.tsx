@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,9 +12,10 @@ import { cn } from "@/lib/utils";
 export interface ProjectCardProps {
   project: ProjectItem;
   onAction?: (project: ProjectItem) => void;
+  onRegenerate?: (project: ProjectItem) => void;
 }
 
-export function ProjectCard({ project, onAction }: ProjectCardProps) {
+export function ProjectCard({ project, onAction, onRegenerate }: ProjectCardProps) {
   const isReady = project.tag === "READY";
 
   // Compute colors for the badge based on status
@@ -69,19 +71,32 @@ export function ProjectCard({ project, onAction }: ProjectCardProps) {
           <span className="text-[11px] font-medium text-muted-foreground">
             {project.relativeTime}
           </span>
-          <Button
-            onClick={() => onAction?.(project)}
-            size="sm"
-            variant={isReady ? "default" : "outline"}
-            className={cn(
-              "h-8 rounded-md font-semibold text-xs px-3 cursor-pointer",
-              isReady 
-                ? "bg-primary text-primary-foreground hover:bg-primary/95" 
-                : "border-border hover:bg-accent/40 bg-transparent text-foreground"
+          <div className="flex items-center gap-2">
+            {onRegenerate && (
+              <Button
+                onClick={() => onRegenerate(project)}
+                size="sm"
+                variant="ghost"
+                className="h-8 rounded-md px-2 text-muted-foreground hover:text-foreground hover:bg-accent/40 cursor-pointer"
+                title="Regenerate from collection"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+              </Button>
             )}
-          >
-            {isReady ? "Review" : "Continue"}
-          </Button>
+            <Button
+              onClick={() => onAction?.(project)}
+              size="sm"
+              variant={isReady ? "default" : "outline"}
+              className={cn(
+                "h-8 rounded-md font-semibold text-xs px-3 cursor-pointer",
+                isReady
+                  ? "bg-primary text-primary-foreground hover:bg-primary/95"
+                  : "border-border hover:bg-accent/40 bg-transparent text-foreground"
+              )}
+            >
+              {isReady ? "Review" : "Continue"}
+            </Button>
+          </div>
         </div>
 
       </CardContent>

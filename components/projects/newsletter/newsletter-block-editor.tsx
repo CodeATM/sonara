@@ -17,7 +17,6 @@ import {
   arrayMove,
   useSortable,
 } from "@dnd-kit/sortable";
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 import type {
   NewsletterBlock,

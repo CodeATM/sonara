@@ -2,13 +2,17 @@
 
 import * as React from "react";
 import type { Project } from "@/types/projects";
+import type { Article, ArticleDraft } from "@/types/articles";
 import { useCollectionDetail } from "@/hooks/use-collections";
+import { useArticle, useCreateArticle } from "@/hooks/use-article";
+import { emptyDraft } from "@/lib/article/convert";
 import { ArticleGenerationConfig } from "./article-generation-config";
 import { ArticleGenerationState } from "./article-generation-state";
+import { ArticleRegenerateRunner } from "./article-regenerate-runner";
 import { ArticleEditor } from "./article-editor";
 import { ArticlePreview } from "./article-preview";
 
-export type ArticleStep = "config" | "generating" | "editor" | "preview";
+export type ArticleStep = "config" | "generating" | "regenerating" | "editor" | "preview";
 
 export interface GenerationConfigValues {
   primaryGoal: string;
@@ -26,36 +30,80 @@ const DEFAULT_CONFIG: GenerationConfigValues = {
   targetLength: "medium",
 };
 
-export function ArticleProject({ project }: { project: Project }) {
+export function ArticleProject({
+  project,
+  regenerate = false,
+}: {
+  project: Project;
+  regenerate?: boolean;
+}) {
   const [step, setStep] = React.useState<ArticleStep>("config");
   const [configValues, setConfigValues] = React.useState<GenerationConfigValues>(DEFAULT_CONFIG);
-  const [editorContent, setEditorContent] = React.useState<string>("");
+  const [draft, setDraft] = React.useState<ArticleDraft | null>(null);
+  const [currentArticle, setCurrentArticle] = React.useState<Article | null>(null);
   const [focusMode, setFocusMode] = React.useState<boolean>(false);
 
-  // Fetch the source collection details
+  // Fetch the source collection details + the project's current draft row.
   const { data: collectionDetail, isLoading: isCollectionLoading } = useCollectionDetail(
     project.collectionId
   );
+  const { data: article, isLoading: isArticleLoading } = useArticle(project.publicId);
+  const createArticleMutation = useCreateArticle(project.publicId);
 
   const collection = collectionDetail?.collection;
   const tweets = collectionDetail?.items || [];
 
-  const handleStartManual = () => {
-    setEditorContent("<h1>Draft Title</h1><p>Start writing your article here...</p>");
+  // Keep the editor's article prop in sync with the query cache (autosave
+  // writes the saved row back; a 409 conflict triggers a refetch).
+  React.useEffect(() => {
+    if (article) setCurrentArticle(article);
+  }, [article]);
+
+  // If a draft already exists, jump straight into the editor on first load.
+  // When `regenerate` is true, rewrite the content via the backend-owned
+  // `/article/regenerate` endpoint (reuses stored plan + intent + sources,
+  // preserves version history). Only when there is no provenance generation to
+  // reuse does it fall back to the full wizard.
+  const bootstrappedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (bootstrappedRef.current) return;
+    if (isArticleLoading) return;
+    if (regenerate && isCollectionLoading) return;
+    bootstrappedRef.current = true;
+
+    if (regenerate) {
+      setStep(article?.generationId ? "regenerating" : "generating");
+      return;
+    }
+
+    if (article?.content) {
+      setCurrentArticle(article);
+      setDraft(article.content);
+      setStep("editor");
+    }
+  }, [article, isArticleLoading, regenerate, isCollectionLoading]);
+
+  const handleStartManual = React.useCallback(async () => {
+    const created = await createArticleMutation.mutateAsync(emptyDraft(project.name));
+    setCurrentArticle(created);
+    setDraft(created.content ?? emptyDraft(created.title ?? project.name));
     setStep("editor");
-  };
+  }, [createArticleMutation, project.name]);
 
   const handleGenerate = (values: GenerationConfigValues) => {
     setConfigValues(values);
     setStep("generating");
   };
 
-  const handleGenerationComplete = (generatedHtml: string) => {
-    setEditorContent(generatedHtml);
+  const handleGenerationComplete = React.useCallback((generated: Article) => {
+    setCurrentArticle(generated);
+    setDraft(generated.content);
     setStep("editor");
-  };
+  }, []);
 
-  if (isCollectionLoading) {
+  const loading = isCollectionLoading || (isArticleLoading && !article);
+
+  if (loading) {
     return (
       <div className="w-full min-h-[60vh] flex flex-col items-center justify-center gap-3">
         <div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
@@ -85,13 +133,17 @@ export function ArticleProject({ project }: { project: Project }) {
         />
       )}
 
-      {step === "editor" && (
+      {step === "regenerating" && (
+        <ArticleRegenerateRunner project={project} onDone={handleGenerationComplete} />
+      )}
+
+      {step === "editor" && currentArticle && (
         <ArticleEditor
           project={project}
           collection={collection}
           tweets={tweets}
-          initialContent={editorContent}
-          onContentChange={setEditorContent}
+          article={currentArticle}
+          onDraftChange={setDraft}
           focusMode={focusMode}
           onFocusModeChange={setFocusMode}
           onPreviewToggle={() => setStep("preview")}
@@ -103,7 +155,7 @@ export function ArticleProject({ project }: { project: Project }) {
           project={project}
           collection={collection}
           tweets={tweets}
-          content={editorContent}
+          draft={draft ?? currentArticle?.content ?? emptyDraft(project.name)}
           onBackToEditor={() => setStep("editor")}
         />
       )}

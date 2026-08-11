@@ -4,17 +4,21 @@ import * as React from "react";
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
 import type { Tweet } from "@/types/tweets";
+import type { Article, ArticlePrimaryGoal, EditorialPlan, GenerationIntent } from "@/types/articles";
 import { Card, CardContent } from "@/components/ui/card";
-import { Sparkles, Check, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sparkles, Check, Loader2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useArticleGeneration, type GenerationPhase } from "@/hooks/use-article-generation";
 import type { GenerationConfigValues } from "./article-project";
+import { ArticleIdeation } from "./article-ideation";
 
 export interface ArticleGenerationStateProps {
   project: Project;
   collection?: Collection;
   tweets: Tweet[];
   configValues: GenerationConfigValues;
-  onComplete: (generatedHtml: string) => void;
+  onComplete: (article: Article) => void;
 }
 
 interface Step {
@@ -32,6 +36,30 @@ const INITIAL_STEPS: Step[] = [
   { id: "write", label: "Writing article draft", status: "idle" },
 ];
 
+function runningIndexFor(phase: GenerationPhase): number {
+  switch (phase) {
+    case "creating-draft":
+      return 0; // read
+    case "planning":
+      return 1; // process
+    case "drafting":
+      return 5; // write
+    default:
+      return -1; // idle / ideation / done / failed
+  }
+}
+
+function stepsForPhase(phase: GenerationPhase): Step[] {
+  const runningIdx = runningIndexFor(phase);
+  return INITIAL_STEPS.map((step, i) => {
+    if (phase === "done") return { ...step, status: "done" as const };
+    if (runningIdx === -1) return { ...step, status: "idle" as const };
+    if (i < runningIdx) return { ...step, status: "done" as const };
+    if (i === runningIdx) return { ...step, status: "running" as const };
+    return { ...step, status: "idle" as const };
+  });
+}
+
 export function ArticleGenerationState({
   project,
   collection,
@@ -39,64 +67,78 @@ export function ArticleGenerationState({
   configValues,
   onComplete,
 }: ArticleGenerationStateProps) {
-  const [steps, setSteps] = React.useState<Step[]>(INITIAL_STEPS);
-  const [currentStepIdx, setCurrentStepIdx] = React.useState<number>(0);
+  const onCompleteRef = React.useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
-  React.useEffect(() => {
-    setSteps((prev) =>
-      prev.map((step, idx) => {
-        if (idx === 0) return { ...step, status: "running" };
-        return step;
-      })
-    );
-  }, []);
-
-  React.useEffect(() => {
-    if (currentStepIdx >= steps.length) {
-      // Done generating, trigger completion with mock HTML content
-      const timer = setTimeout(() => {
-        onComplete(getMockArticleHtml());
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-
-    const duration = currentStepIdx === steps.length - 1 ? 2500 : 1200; // writing takes longer
-
-    const timer = setTimeout(() => {
-      setSteps((prev) =>
-        prev.map((step, idx) => {
-          if (idx === currentStepIdx) return { ...step, status: "done" };
-          if (idx === currentStepIdx + 1) return { ...step, status: "running" };
-          return step;
-        })
-      );
-      setCurrentStepIdx((prev) => prev + 1);
-    }, duration);
-
-    return () => clearTimeout(timer);
-  }, [currentStepIdx, steps.length, onComplete]);
-
-  // High-fidelity article markup containing text blocks, quotes, custom source reference tags
-  const getMockArticleHtml = () => {
-    return `
-      <h1>The Era of Multi-Agent Orchestration</h1>
-      <p><em>Why context retention is the true bottleneck for enterprise AI adoption.</em></p>
-      <p>By Sonara Editor &bull; Draft &bull; 0 Words</p>
-      
-      <h2>Beyond the Single Prompt</h2>
-      <p>The early days of generative AI were defined by single-turn interactions: ask a question, get an answer. However, the true value for knowledge work lies in persistent context. When agents can pass context seamlessly to one another, the paradigm shifts from task execution to workflow orchestration.</p>
-      
-      <blockquote>"The ultimate luxury in a saturated digital landscape is the intentional deployment of silence, punctuated only by sounds that elevate the user's focus."</blockquote>
-      
-      <p>This requires a fundamental rethink of how we structure tool interfaces.<span data-type="source-reference" data-count="3" data-tweet-ids="t1,t2,t3"></span> Companies adopting AI orchestration layers are seeing a 40% reduction in context-switching overhead. The shift from isolated chats to multi-agent grids unlocks massive speed gains in research synthesis.</p>
-      
-      <h2>The Architecture of Silence</h2>
-      <p>Silence, in digital product design, is the canvas. Just as negative space in visual layouts provides breathing room for the eye, structural silence allows the ear to process critical information without competing against a cacophony of micro-interactions. The most sophisticated interfaces today use sound sparingly, reserving it for moments of high user intent or critical systemic feedback.</p>
-      
-      <h2>Synthesizing Narrative</h2>
-      <p>As AI models continue to advance in their ability to parse and generate natural language, the translation from text to spoken narrative becomes increasingly nuanced. We are moving beyond robotic text-to-speech engines into the realm of synthetic voice acting, where cadence, breath, and emotional inflection are meticulously modeled.<span data-type="source-reference" data-count="2" data-tweet-ids="t4,t5"></span> This capability is central to transforming written editorial content into consumable audio experiences that rival premium podcasts.</p>
-    `;
+  const intent: GenerationIntent = {
+    primaryGoal: configValues.primaryGoal as ArticlePrimaryGoal,
+    targetAudience: configValues.targetAudience,
+    toneProfessional: configValues.toneProfessional,
+    toneConcise: configValues.toneConcise,
+    targetLength: configValues.targetLength,
   };
+
+  const [editablePlan, setEditablePlan] = React.useState<EditorialPlan | null>(null);
+
+  const { progress, plan, article, startPlanning, continueDraft } = useArticleGeneration({
+    projectId: project.publicId,
+    collectionId: collection?.publicId ?? project.collectionId,
+    tweetIds: tweets.map((t) => t.publicId),
+    intent,
+  });
+
+  // Kick off planning once on mount.
+  const startedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    void startPlanning();
+  }, [startPlanning]);
+
+  // Pause at ideation with the plan the user can edit before drafting.
+  React.useEffect(() => {
+    if (progress.phase === "ideation" && plan) {
+      setEditablePlan(plan);
+    }
+  }, [progress.phase, plan]);
+
+  // Surface the materialized article to the parent exactly once.
+  const completedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (progress.phase === "done" && article && !completedRef.current) {
+      completedRef.current = true;
+      onCompleteRef.current(article);
+    }
+    if (progress.phase === "failed") {
+      completedRef.current = false;
+    }
+  }, [progress.phase, article]);
+
+  const handleGenerateFromOutline = React.useCallback(async (outline: EditorialPlan) => {
+    if (completedRef.current) return;
+    await continueDraft(outline);
+  }, [continueDraft]);
+
+  const steps = React.useMemo(() => stepsForPhase(progress.phase), [progress.phase]);
+  const isRunning = progress.phase !== "failed";
+  const isFailed = progress.phase === "failed";
+
+  if (progress.phase === "ideation" && editablePlan) {
+    return (
+      <ArticleIdeation
+        plan={editablePlan}
+        progress={progress.phase}
+        onPlanChange={setEditablePlan}
+        onGenerate={handleGenerateFromOutline}
+        onRegenerate={() => {
+          startedRef.current = false;
+          completedRef.current = false;
+          setEditablePlan(null);
+          void startPlanning();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex-1 w-full flex items-center justify-center p-6 bg-background">
@@ -108,9 +150,13 @@ export function ArticleGenerationState({
             </div>
             <div className="space-y-1">
               <span className="text-[10px] font-bold tracking-widest text-primary uppercase">Sonara AI Pipeline</span>
-              <h2 className="text-xl font-bold text-foreground">Analyzing Collection</h2>
+              <h2 className="text-xl font-bold text-foreground">
+                {isFailed ? "Generation Failed" : "Analyzing Collection"}
+              </h2>
               <p className="text-xs text-muted-foreground max-w-xs mt-1">
-                Creating draft structure using connected collection details and goals.
+                {isFailed
+                  ? "We couldn't finish the article draft. Please try again."
+                  : "Running the two-pass pipeline: editorial planning, then drafting from the plan."}
               </p>
             </div>
           </div>
@@ -148,9 +194,32 @@ export function ArticleGenerationState({
           <div className="w-full bg-secondary/35 h-1.5 rounded-full overflow-hidden">
             <div
               className="bg-primary h-full rounded-full transition-all duration-500 ease-out"
-              style={{ width: `${(currentStepIdx / steps.length) * 100}%` }}
+              style={{ width: `${Math.round(progress.progress * 100)}%` }}
             />
           </div>
+
+          {isFailed && progress.error && (
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2 max-w-full">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span className="break-words">{progress.error}</span>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => void startPlanning()}
+                className="h-9 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Try Again
+              </Button>
+            </div>
+          )}
+
+          {!isRunning && !isFailed && (
+            <p className="text-center text-[11px] text-muted-foreground font-semibold">
+              Draft complete — opening editor...
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>
