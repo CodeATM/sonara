@@ -36,12 +36,20 @@ export interface ArticleBlock {
   sourceId?: string;
   sourceIds?: string[];
   language?: string;
+  /**
+   * Rich HTML projection of this block as authored in the editor (Tiptap).
+   * When present, renderers emit it verbatim (alignment, marks, links are
+   * preserved) instead of rebuilding plain text. AI-generated drafts omit it.
+   */
+  html?: string;
 }
 
 export interface ArticleSection {
   id: string;
   heading: string;
   blocks: ArticleBlock[];
+  /** Rich HTML of the section heading (`<h2>`) as authored in the editor. */
+  headingHtml?: string;
 }
 
 export interface ArticleDraft {
@@ -52,6 +60,9 @@ export interface ArticleDraft {
   summary: string;
   sections: ArticleSection[];
   wordCount: number;
+  /** Rich HTML of the title (`<h1>`) and summary (`<p class="summary">`) if authored. */
+  titleHtml?: string;
+  summaryHtml?: string;
 }
 
 // ── Article resource (the current draft for a Project) ──────────────────
@@ -67,7 +78,7 @@ export interface Article {
   status: ArticleStatus;
   title: string | null;
   content: ArticleDraft | null;
-  /** Optimistic-concurrency counter — echoed back on every save. */
+  /** Generation count — starts at 1 and only increments on regeneration (never edits). */
   documentVersion: number;
   updatedBy: string | null;
   createdAt: string;

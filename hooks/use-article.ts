@@ -42,15 +42,15 @@ export function useCreateArticle(projectId: string | undefined) {
 
 export interface SaveArticleMutationInput {
   projectId: string;
-  documentVersion: number;
+  updatedAt: string;
   content: ArticleDraft;
 }
 
 /** Raw save mutation — does NOT touch the cache (the autosave hook owns the cache). */
 export function useSaveArticle() {
   return useMutation({
-    mutationFn: ({ projectId, documentVersion, content }: SaveArticleMutationInput) =>
-      saveArticle(projectId, { documentVersion, content }),
+    mutationFn: ({ projectId, updatedAt, content }: SaveArticleMutationInput) =>
+      saveArticle(projectId, { updatedAt, content }),
   });
 }
 

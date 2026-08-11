@@ -8,14 +8,12 @@ import type { ThreadPost } from "@/types/thread";
 import { MAX_TWEET_CHARS } from "@/types/thread";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   GripVertical,
   Trash2,
   Copy,
   Plus,
   Link,
-  Sparkles,
   Image,
   ChevronDown,
 } from "lucide-react";
@@ -40,7 +38,6 @@ interface ThreadPostCardProps {
   onDuplicate: () => void;
   onInsertAfter: () => void;
   onInsertBefore: () => void;
-  onAiAction: (action: string, postId: string) => void;
   onLinkSource: (tweetId: string, postId: string) => void;
 }
 
@@ -53,7 +50,6 @@ export function ThreadPostCard({
   onDuplicate,
   onInsertAfter,
   onInsertBefore,
-  onAiAction,
   onSelect,
 }: ThreadPostCardProps) {
   const {
@@ -152,41 +148,6 @@ export function ThreadPostCard({
           >
             <Link className="h-3.5 w-3.5" />
           </Button>
-
-          {/* AI action */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 px-2 text-[11px] font-bold text-primary hover:bg-primary/10 rounded-lg gap-1 cursor-pointer"
-              >
-                <Sparkles className="h-3 w-3 fill-current" />
-                AI
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48 font-sans">
-              <DropdownMenuItem className="text-xs" onClick={() => onAiAction("rewrite", post.id)}>
-                Rewrite
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => onAiAction("shorten", post.id)}>
-                Shorten
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => onAiAction("expand", post.id)}>
-                Expand
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => onAiAction("punchier", post.id)}>
-                Make Punchier
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-xs" onClick={() => onAiAction("cta", post.id)}>
-                Generate CTA
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => onAiAction("sources", post.id)}>
-                Use Collection Sources
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
 
           {/* Char counter */}
           <div className="ml-auto flex items-center gap-2">

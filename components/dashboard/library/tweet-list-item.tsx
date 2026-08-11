@@ -11,6 +11,7 @@ import { TweetItem } from "@/lib/mock-dashboard-data";
 import { useWorkspaceStore } from "@/components/providers/workspace-store";
 import { useCollections } from "@/hooks/use-collections";
 import { TagPickerContent } from "./tag-picker";
+import { TweetDetailDialog } from "./tweet-detail-dialog";
 import { 
   Star, 
   FolderPlus, 
@@ -45,10 +46,9 @@ export interface TweetListItemProps {
   tweet: TweetItem;
   isSelected: boolean;
   onSelectToggle: () => void;
-  onOpenDetails?: () => void;
 }
 
-export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails }: TweetListItemProps) {
+export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListItemProps) {
   const { 
     toggleFavorite, 
     toggleArchive, 
@@ -59,9 +59,10 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
 
   const { data: collectionsData } = useCollections({ limit: 100 });
   const collectionList = collectionsData?.items ?? [];
-  const collection = collectionList.find((c) => c.id === tweet.collectionId);
+  const collection = collectionList.find((c) => (c.publicId ?? c.id) === tweet.collectionId);
 
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const handleDelete = () => {
     toast(`Delete this tweet?`, {
@@ -95,10 +96,11 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
     ) {
       return;
     }
-    onSelectToggle();
+    setIsDetailOpen(true);
   };
 
   return (
+    <>
     <div 
       onClick={handleRowClick}
       className={`group flex items-center justify-between gap-4 p-4 border border-border/10 dark:border-white/[0.02] rounded-xl bg-card transition-all duration-150 hover:bg-secondary/[0.03] dark:hover:bg-white/[0.01] hover:border-border/30 cursor-pointer ${
@@ -252,11 +254,11 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
               {collectionList.map((col) => (
                 <DropdownMenuItem 
                   key={col.id} 
-                  onClick={() => moveTweetToCollection(tweet.id, col.id, col.name)}
+                  onClick={() => moveTweetToCollection(tweet.id, col.publicId ?? col.id, col.name)}
                   className="text-xs justify-between gap-2"
                 >
                   <span className="truncate">{col.name}</span>
-                  {tweet.collectionId === col.id && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+                  {tweet.collectionId === (col.publicId ?? col.id) && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
                 </DropdownMenuItem>
               ))}
               {tweet.collectionId && (
@@ -304,17 +306,15 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
         </Button>
 
         {/* Details */}
-        {onOpenDetails && (
-          <Button 
-            size="icon" 
-            variant="ghost" 
-            onClick={() => onOpenDetails()}
-            className="h-7 w-7 rounded-full cursor-pointer hover:bg-neutral-800/10 text-neutral-455 hover:text-foreground"
-            title="View details"
-          >
-            <Eye className="h-3.5 w-3.5" />
-          </Button>
-        )}
+        <Button 
+          size="icon" 
+          variant="ghost" 
+          onClick={() => setIsDetailOpen(true)}
+          className="h-7 w-7 rounded-full cursor-pointer hover:bg-neutral-800/10 text-neutral-455 hover:text-foreground"
+          title="View details"
+        >
+          <Eye className="h-3.5 w-3.5" />
+        </Button>
 
         {/* Delete */}
         <Button 
@@ -329,5 +329,12 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle, onOpenDetails
       </div>
 
     </div>
+
+    <TweetDetailDialog
+      tweet={tweet}
+      open={isDetailOpen}
+      onOpenChange={setIsDetailOpen}
+    />
+    </>
   );
 }

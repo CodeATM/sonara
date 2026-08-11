@@ -27,7 +27,7 @@ export function CollectionHero({
       {hasCover ? (
         <div className="absolute inset-x-0 top-0 h-32 md:h-40 pointer-events-none">
           <CollectionCover
-            collectionId={collection.id}
+            collectionId={collection.publicId ?? collection.id}
             coverType={collection.coverType}
             coverValue={collection.coverValue}
             className="h-full w-full rounded-none border-none"

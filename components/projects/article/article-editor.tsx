@@ -8,7 +8,7 @@ import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle } from "@tiptap/extension-text-style";
+import { TextStyle, FontFamily } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -22,24 +22,17 @@ import { ArticleEditorToolbar } from "./article-editor-toolbar";
 import { ArticleSources } from "./article-sources";
 import { ArticleOutline } from "./article-outline";
 import { ArticleVersions } from "./article-versions";
+import { ArticleExportMenu } from "./article-export-menu";
 import { SourceReferenceExtension } from "./article-source-ref";
 import { EditorShell } from "@/components/projects/editor-shell";
+import { useAuth } from "@/hooks/use-auth";
 
 import { Button } from "@/components/ui/button";
 import { draftToHtml, emptyDraft, htmlToDraft } from "@/lib/article/convert";
+import { resolveCitations } from "@/lib/article/citations";
 import { useArticleAutosave } from "@/hooks/use-article-autosave";
 import { useArticleRegeneration } from "@/hooks/use-article-regeneration";
-import {
-  Sparkles,
-  RefreshCw,
-  Command,
-  FileText,
-  Clock,
-  Database,
-  User,
-} from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { RefreshCw, FileText, Clock, Database, User } from "lucide-react";
 
 export interface ArticleEditorProps {
   project: Project;
@@ -47,6 +40,9 @@ export interface ArticleEditorProps {
   tweets: Tweet[];
   /** Current article row — the canonical draft lives here (autosave + conflict reload). */
   article: Article;
+  /** The live draft held by the parent (updated on every edit). Used to re-seed
+   *  the editor on remount so toggling preview never loses unsaved content. */
+  draft?: ArticleDraft | null;
   /** Called on every edit with the latest canonical draft (drives preview). */
   onDraftChange?: (draft: ArticleDraft) => void;
   focusMode: boolean;
@@ -59,33 +55,29 @@ export function ArticleEditor({
   collection,
   tweets,
   article,
+  draft,
   onDraftChange,
   focusMode,
   onFocusModeChange,
   onPreviewToggle,
 }: ArticleEditorProps) {
-  const [isAiToolsOpen, setIsAiToolsOpen] = React.useState<boolean>(false);
-  const [aiCustomInput, setAiCustomInput] = React.useState<string>("");
-
   // Backend-owned regeneration: reuse stored plan + intent, poll the new
   // generation, then reload the editor from the freshly-materialized draft.
   const { state: regenState, article: regeneratedArticle, regenerate } =
     useArticleRegeneration(project.publicId);
 
-  // Floating ASK SONARA selection popover state
-  const [selectionMenu, setSelectionMenu] = React.useState<{
-    show: boolean;
-    x: number;
-    y: number;
-    text: string;
-  }>({ show: false, x: 0, y: 0, text: "" });
+  // The article's byline is the account that owns it (the project creator).
+  const { user: currentUser } = useAuth();
+  const byline = currentUser?.name?.trim() || "Sonara Editor";
 
   // The canonical draft is the single source of truth; Tiptap edits an HTML
   // projection of it. `latestDraftRef` holds the most recent conversion so the
-  // autosave controller always persists the freshest state.
+  // autosave controller always persists the freshest state. The parent's live
+  // `draft` takes precedence over `article.content` so re-mounting the editor
+  // (e.g. toggling preview) restores the freshest content, not a stale save.
   const canonicalDraft = React.useMemo(
-    () => article.content ?? emptyDraft(article.title ?? project.name),
-    [article.content, article.title, project.name]
+    () => draft ?? article.content ?? emptyDraft(article.title ?? project.name),
+    [draft, article.content, article.title, project.name]
   );
   const latestDraftRef = React.useRef<ArticleDraft>(canonicalDraft);
   const onDraftChangeRef = React.useRef(onDraftChange);
@@ -104,11 +96,12 @@ export function ArticleEditor({
       Highlight.configure({ multicolor: false }),
       Link.configure({ openOnClick: false }),
       Placeholder.configure({
-        placeholder: "Write something brilliant... Select text to Ask Sonara.",
+        placeholder: "Write something brilliant...",
       }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       TextStyle,
       Color,
+      FontFamily,
       Subscript,
       Superscript,
       SourceReferenceExtension,
@@ -129,88 +122,45 @@ export function ArticleEditor({
   });
 
   // 409 `ARTICLE_VERSION_CONFLICT` → the hook invalidated + refetched the
-  // article; once a NEWER documentVersion lands, reload the editor from the
-  // freshest canonical draft so work continues from a non-conflicting baseline.
-  const conflictVersionRef = React.useRef<number | null>(null);
+  // article; once a NEWER updatedAt lands, reload the editor from the freshest
+  // canonical draft so work continues from a non-conflicting baseline. (Edits
+  // never bump `documentVersion`, so updatedAt is the change signal.)
+  const conflictUpdatedAtRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (autosaveState.kind !== "conflict") {
-      conflictVersionRef.current = null;
+      conflictUpdatedAtRef.current = null;
       return;
     }
-    if (conflictVersionRef.current === null) {
-      conflictVersionRef.current = article.documentVersion;
+    if (conflictUpdatedAtRef.current === null) {
+      conflictUpdatedAtRef.current = article.updatedAt;
       return;
     }
-    if (article.documentVersion === conflictVersionRef.current) return;
+    if (article.updatedAt === conflictUpdatedAtRef.current) return;
     if (!editor || !article.content) return;
 
     const fresh = article.content;
     editor.commands.setContent(draftToHtml(fresh));
     latestDraftRef.current = fresh;
     onDraftChangeRef.current?.(fresh);
-    conflictVersionRef.current = article.documentVersion;
+    conflictUpdatedAtRef.current = article.updatedAt;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autosaveState.kind, article.documentVersion, article.content]);
+  }, [autosaveState.kind, article.updatedAt, article.content]);
 
   // Completed regeneration → the worker materialized a NEW draft (new
-  // generationId / higher documentVersion). Reload the editor from it.
-  const regenVersionRef = React.useRef<number | null>(null);
+  // generationId / updatedAt). Reload the editor from it.
+  const regenUpdatedAtRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (regenState.kind !== "done" || !regeneratedArticle) return;
-    if (regenVersionRef.current === regeneratedArticle.documentVersion) return;
+    if (regenUpdatedAtRef.current === regeneratedArticle.updatedAt) return;
     if (!editor || !regeneratedArticle.content) return;
 
     const fresh = regeneratedArticle.content;
     editor.commands.setContent(draftToHtml(fresh));
     latestDraftRef.current = fresh;
     onDraftChangeRef.current?.(fresh);
-    regenVersionRef.current = regeneratedArticle.documentVersion;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    regenUpdatedAtRef.current = regeneratedArticle.updatedAt;
   }, [regenState.kind, regeneratedArticle, editor]);
 
-  // Track text selection for floating AI menu
-  React.useEffect(() => {
-    if (!editor) return;
-
-    const handleSelectionUpdate = () => {
-      const { view, state } = editor;
-      const { selection } = state;
-
-      if (selection.empty) {
-        setSelectionMenu((prev) => (prev.show ? { ...prev, show: false } : prev));
-        return;
-      }
-
-      const text = state.doc.textBetween(selection.from, selection.to);
-      if (!text.trim()) {
-        setSelectionMenu((prev) => (prev.show ? { ...prev, show: false } : prev));
-        return;
-      }
-
-      // Get mouse / cursor box position
-      try {
-        const { from } = selection;
-        const startCoords = view.coordsAtPos(from);
-        
-        // Render popover above selection
-        setSelectionMenu({
-          show: true,
-          x: startCoords.left,
-          y: startCoords.top - 55,
-          text,
-        });
-      } catch (err) {
-        // Range exception fallback
-      }
-    };
-
-    editor.on("selectionUpdate", handleSelectionUpdate);
-    return () => {
-      editor.off("selectionUpdate", handleSelectionUpdate);
-    };
-  }, [editor]);
-
-  // Save status indicator derived from the autosave controller.
   const saveStatus = React.useMemo(() => {
     switch (autosaveState.kind) {
       case "saving":
@@ -259,6 +209,9 @@ export function ArticleEditor({
     return count;
   }, [editor?.state.doc]);
 
+  // Citations resolve against the live draft so exports match what's on screen.
+  const citations = React.useMemo(() => resolveCitations(canonicalDraft, tweets), [canonicalDraft, tweets]);
+
   // Heading items parsed dynamically from the document for the Outline Sidebar
   const headings = React.useMemo(() => {
     if (!editor) return [];
@@ -278,6 +231,102 @@ export function ArticleEditor({
   const handleNavigateToHeading = (pos: number) => {
     if (!editor) return;
     editor.chain().focus().setTextSelection(pos).scrollIntoView().run();
+  };
+
+  /** Position where the section starting at `headingPos` ends (next heading or doc end). */
+  const sectionEndPos = (doc: typeof editor.state.doc, headingPos: number): number => {
+    let end = doc.content.size;
+    doc.descendants((node, pos) => {
+      if (node.type.name === "heading" && pos > headingPos) {
+        end = pos;
+        return false;
+      }
+    });
+    return end;
+  };
+
+  const handleAddSection = () => {
+    if (!editor) return;
+    const schema = editor.state.schema;
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => {
+        const heading = schema.nodes.heading.create(
+          { level: 2 },
+          schema.text("New Section")
+        );
+        tr.insert(tr.doc.content.size, heading);
+        return true;
+      })
+      .run();
+  };
+
+  const handleDeleteSection = (pos: number) => {
+    if (!editor) return;
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => {
+        const node = tr.doc.nodeAt(pos);
+        if (!node || node.type.name !== "heading" || node.attrs.level === 1) return false;
+        const end = sectionEndPos(tr.doc, pos);
+        if (end <= pos) return false;
+        tr.delete(pos, end);
+        return true;
+      })
+      .run();
+  };
+
+  const handleRenameSection = (pos: number, text: string) => {
+    if (!editor) return;
+    const schema = editor.state.schema;
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => {
+        const node = tr.doc.nodeAt(pos);
+        if (!node || node.type.name !== "heading") return false;
+        const from = pos + 1;
+        const to = pos + node.nodeSize - 1;
+        if (from > to) return false;
+        tr.replaceWith(from, to, schema.text(text));
+        return true;
+      })
+      .run();
+  };
+
+  const handleMoveSection = (fromIndex: number, toIndex: number) => {
+    if (!editor || fromIndex === toIndex) return;
+    const sectionHeadings = headings.filter((h) => h.level >= 2);
+    const from = sectionHeadings[fromIndex];
+    const to = sectionHeadings[toIndex];
+    if (!from || !to) return;
+
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => {
+        const fromPos = from.pos;
+        const toPos = to.pos;
+        const fromEnd = sectionEndPos(tr.doc, fromPos);
+        if (fromEnd <= fromPos) return false;
+
+        // arrayMove semantics: the dragged section lands at the target's slot.
+        const moveDown = fromIndex < toIndex;
+        const insertPos = moveDown ? sectionEndPos(tr.doc, toPos) : toPos;
+
+        // No-op when the section is already in the target position.
+        if (insertPos >= fromPos && insertPos <= fromEnd) return true;
+
+        const slice = tr.doc.slice(fromPos, fromEnd);
+        const fromLen = fromEnd - fromPos;
+        tr.delete(fromPos, fromEnd);
+        const newInsert = insertPos > fromPos ? insertPos - fromLen : insertPos;
+        tr.insert(newInsert, slice.content);
+        return true;
+      })
+      .run();
   };
 
   // Insert Tweet reference tag from collection sidebar
@@ -310,42 +359,6 @@ export function ArticleEditor({
     saveNow();
   };
 
-  // Float AI operations
-  const handleFloatAiAction = (action: string) => {
-    if (!editor) return;
-    const { selection } = editor.state;
-    const selectedText = editor.state.doc.textBetween(selection.from, selection.to);
-
-    // Mock AI phrasing replacement
-    let replacement = selectedText;
-    if (action === "phrasing") {
-      replacement = `Improved phrasing of: "${selectedText}" — which enhances the vocabulary and structure.`;
-    } else if (action === "sources") {
-      replacement = `${selectedText} [verified with AI Agents Research sources]`;
-    } else if (action === "custom" && aiCustomInput.trim()) {
-      replacement = `${selectedText} (AI Action: ${aiCustomInput})`;
-    }
-
-    editor.chain().focus().insertContent(replacement).run();
-    setSelectionMenu({ show: false, x: 0, y: 0, text: "" });
-    setAiCustomInput("");
-  };
-
-  // Document level commands
-  const handleDocAiAction = (action: string) => {
-    if (!editor) return;
-
-    if (action === "title") {
-      editor.chain().focus().insertContent("<h1>Suggested Article Title</h1>").run();
-    } else if (action === "outline") {
-      editor.chain().focus().insertContent("<h3>Suggested Outline</h3><ul><li>Introduction</li><li>Deep Dive Analysis</li><li>Key Takeaways</li></ul>").run();
-    } else if (action === "summary") {
-      editor.chain().focus().insertContent("<p><strong>Summary:</strong> This article details multi-agent grids and key bottleneck insights.</p>").run();
-    }
-
-    setIsAiToolsOpen(false);
-  };
-
   return (
     <>
       <EditorShell
@@ -353,29 +366,37 @@ export function ArticleEditor({
         projectName={project.name}
         badge="Draft"
         headerActions={
-          regenState.kind === "running" || regenState.kind === "done" ? (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled
-              className="h-9 font-semibold text-xs border-border/40 text-foreground rounded-lg gap-1.5 cursor-pointer shrink-0"
-              title="Regenerating from stored plan + intent"
-            >
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              Regenerating…
-            </Button>
-          ) : (
-            <Button
-              onClick={() => regenerate()}
-              size="sm"
-              variant="outline"
-              className="h-9 font-semibold text-xs border-border/40 text-foreground hover:bg-secondary/40 rounded-lg gap-1.5 cursor-pointer shrink-0"
-              title="Regenerate from stored plan + intent"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Regenerate
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            <ArticleExportMenu
+              draft={canonicalDraft}
+              citations={citations}
+              author={byline}
+              projectName={project.name}
+            />
+            {regenState.kind === "running" || regenState.kind === "done" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled
+                className="h-9 font-semibold text-xs border-border/40 text-foreground rounded-lg gap-1.5 cursor-pointer shrink-0"
+                title="Regenerating from stored plan + intent"
+              >
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                Regenerating…
+              </Button>
+            ) : (
+              <Button
+                onClick={() => regenerate()}
+                size="sm"
+                variant="outline"
+                className="h-9 font-semibold text-xs border-border/40 text-foreground hover:bg-secondary/40 rounded-lg gap-1.5 cursor-pointer shrink-0"
+                title="Regenerate from stored plan + intent"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Regenerate
+              </Button>
+            )}
+          </div>
         }
         saveStatus={{
           label: regenState.kind === "failed" ? `Regenerate failed — ${regenState.message}` : saveStatus.label,
@@ -386,7 +407,7 @@ export function ArticleEditor({
         focusMode={focusMode}
         onFocusModeChange={onFocusModeChange}
         onPreviewToggle={onPreviewToggle}
-        toolbar={<ArticleEditorToolbar editor={editor} onOpenAiTools={() => setIsAiToolsOpen(true)} />}
+        toolbar={<ArticleEditorToolbar editor={editor} />}
         leftPanel={
           <ArticleSources
             collection={collection}
@@ -400,7 +421,7 @@ export function ArticleEditor({
             <div className="flex items-center gap-4 text-xs font-semibold text-muted-foreground border-b border-border/10 pb-4 mb-4 select-none">
               <span className="flex items-center gap-1.5">
                 <User className="h-3.5 w-3.5 text-muted-foreground/60" />
-                By Sonara Editor
+                By {byline}
               </span>
               <span>&bull;</span>
               <span className="flex items-center gap-1.5">
@@ -427,7 +448,14 @@ export function ArticleEditor({
             id: "overview",
             label: "Overview",
             content: (
-              <ArticleOutline headings={headings} onNavigate={handleNavigateToHeading} />
+              <ArticleOutline
+                headings={headings}
+                onNavigate={handleNavigateToHeading}
+                onAddSection={handleAddSection}
+                onDeleteSection={handleDeleteSection}
+                onRenameSection={handleRenameSection}
+                onMoveSection={handleMoveSection}
+              />
             ),
           },
           {
@@ -437,6 +465,8 @@ export function ArticleEditor({
               <ArticleVersions
                 projectId={project.publicId}
                 currentDocumentVersion={article.documentVersion}
+                currentWordCount={wordCount}
+                currentUpdatedAt={article.updatedAt}
                 onViewVersion={handleViewVersion}
                 onSaveAsCurrent={handleSaveVersionAsCurrent}
                 onRegenerate={() => regenerate()}
@@ -446,100 +476,6 @@ export function ArticleEditor({
           },
         ]}
       />
-
-      {/* Floating selection ASK SONARA Menu popover */}
-      {selectionMenu.show && (
-        <div
-          className="fixed z-50 bg-card border border-border/80 rounded-xl shadow-lg p-2 flex flex-col gap-1 w-64 max-w-sm animate-in fade-in zoom-in-95 duration-100 select-none font-sans"
-          style={{
-            top: `${selectionMenu.y}px`,
-            left: `${selectionMenu.x}px`,
-          }}
-        >
-          <span className="text-[10px] font-extrabold text-primary px-2.5 py-1 border-b border-border/5 uppercase tracking-wider flex items-center gap-1">
-            <Sparkles className="h-3 w-3 fill-current animate-pulse" />
-            Ask Sonara
-          </span>
-          <button
-            onClick={() => handleFloatAiAction("phrasing")}
-            className="text-left text-xs font-semibold px-2.5 py-2 hover:bg-secondary/45 text-foreground rounded-lg transition-colors cursor-pointer"
-          >
-            Improve phrasing
-          </button>
-          <button
-            onClick={() => handleFloatAiAction("sources")}
-            className="text-left text-xs font-semibold px-2.5 py-2 hover:bg-secondary/45 text-foreground rounded-lg transition-colors cursor-pointer"
-          >
-            Use Collection Sources
-          </button>
-
-          {/* Quick instructions input */}
-          <div className="flex items-center gap-1.5 px-2 py-1 border-t border-border/10 mt-1">
-            <Input
-              value={aiCustomInput}
-              onChange={(e) => setAiCustomInput(e.target.value)}
-              placeholder="Rewrite selection as..."
-              className="h-7 text-[11px] bg-background/50 border-border/15 focus-visible:ring-primary/45 rounded-md flex-1"
-            />
-            <Button
-              size="sm"
-              onClick={() => handleFloatAiAction("custom")}
-              disabled={!aiCustomInput.trim()}
-              className="h-7 text-[10px] px-2 font-bold bg-primary text-primary-foreground hover:bg-primary/95 cursor-pointer rounded-md shrink-0"
-            >
-              Go
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Document Level AI Tools Dialog command menu */}
-      {isAiToolsOpen && (
-        <Dialog open={isAiToolsOpen} onOpenChange={setIsAiToolsOpen}>
-          <DialogContent className="max-w-md bg-card border-border/80 p-6 select-none font-sans">
-            <DialogHeader className="space-y-2">
-              <DialogTitle className="flex items-center gap-2 font-bold text-foreground">
-                <Command className="h-5 w-5 text-primary" />
-                AI Command Palette
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Trigger document-level actions directly in the editor.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-1.5 py-3">
-              {[
-                { id: "title", label: "Suggest Article Title", desc: "AI reads the draft and inserts a heading." },
-                { id: "outline", label: "Generate Article Outline", desc: "Suggests a structured layout hierarchy." },
-                { id: "summary", label: "Summarize Draft Content", desc: "Appends a summary card to the bottom." },
-              ].map((cmd) => (
-                <button
-                  key={cmd.id}
-                  onClick={() => handleDocAiAction(cmd.id)}
-                  className="w-full text-left p-3.5 hover:bg-secondary/45 text-foreground rounded-xl transition-all cursor-pointer border border-transparent hover:border-border/10 flex items-start gap-3.5 group/cmd"
-                >
-                  <Sparkles className="h-4.5 w-4.5 text-primary shrink-0 mt-0.5 group-hover/cmd:scale-110 transition-transform" />
-                  <div>
-                    <h5 className="font-bold text-xs leading-none">{cmd.label}</h5>
-                    <p className="text-[10px] text-muted-foreground mt-1.5 leading-relaxed">{cmd.desc}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-end mt-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setIsAiToolsOpen(false)}
-                className="h-9 font-semibold text-xs bg-secondary text-foreground hover:bg-secondary/80 rounded-lg cursor-pointer"
-              >
-                Close Menu
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
     </>
   );
 }

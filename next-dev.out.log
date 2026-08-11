@@ -1,0 +1,28 @@
+
+> sonara-dashboard@0.1.0 dev
+> next dev
+
+   ▲ Next.js 15.5.22
+   - Local:        http://localhost:3000
+   - Network:      http://172.23.208.1:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 4.7s
+ ○ Compiling /middleware ...
+ ✓ Compiled /middleware in 748ms (115 modules)
+ ○ Compiling /login ...
+ ✓ Compiled /login in 9.9s (1101 modules)
+ GET /login 200 in 11293ms
+ GET /login 200 in 159ms
+ ○ Compiling /dashboard/projects/[id] ...
+ ✓ Compiled /dashboard/projects/[id] in 16s (2286 modules)
+ GET /dashboard/projects/fe40dc03-cee3-4f21-9a50-bee41f2b9318 200 in 21339ms
+ ○ Compiling /dashboard ...
+ ✓ Compiled /dashboard in 3.7s (1727 modules)
+ GET /dashboard 200 in 4511ms
+ GET /dashboard 200 in 118ms
+ ○ Compiling /dashboard/collections ...
+ ✓ Compiled /dashboard/collections in 4.4s (1748 modules)
+ GET /dashboard/collections 200 in 5891ms
+ ✓ Compiled in 1970ms (1066 modules)

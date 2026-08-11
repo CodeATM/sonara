@@ -71,6 +71,11 @@ function sourceRefHtml(block: ArticleBlock): string {
   return `<span data-type="source-reference" data-tweet-ids="${ids.join(",")}" data-count="${ids.length}"></span>`;
 }
 
+/** Emit a block's stored rich HTML when authored, else rebuild plain text. */
+function blockProjection(block: ArticleBlock): string {
+  return block.html && block.html.trim() ? block.html : blockToHtml(block);
+}
+
 function blockToHtml(block: ArticleBlock): string {
   switch (block.kind) {
     case "paragraph":
@@ -104,13 +109,21 @@ function blockToHtml(block: ArticleBlock): string {
  */
 export function draftToHtml(draft: ArticleDraft): string {
   const parts: string[] = [];
-  parts.push(`<h1>${escapeHtml(draft.title)}</h1>`);
+  parts.push(draft.titleHtml && draft.titleHtml.trim() ? draft.titleHtml : `<h1>${escapeHtml(draft.title)}</h1>`);
   if (draft.subtitle) parts.push(`<p><em>${escapeHtml(draft.subtitle)}</em></p>`);
-  parts.push(`<p class="summary">${linkifyText(escapeHtml(draft.summary))}</p>`);
+  parts.push(
+    draft.summaryHtml && draft.summaryHtml.trim()
+      ? draft.summaryHtml
+      : `<p class="summary">${linkifyText(escapeHtml(draft.summary))}</p>`
+  );
 
   for (const section of draft.sections) {
-    parts.push(`<h2>${escapeHtml(section.heading)}</h2>`);
-    for (const block of section.blocks) parts.push(blockToHtml(block));
+    parts.push(
+      section.headingHtml && section.headingHtml.trim()
+        ? section.headingHtml
+        : `<h2>${escapeHtml(section.heading)}</h2>`
+    );
+    for (const block of section.blocks) parts.push(blockProjection(block));
   }
 
   return parts.join("\n");
@@ -123,10 +136,12 @@ interface ParsedNode {
   level?: number;
   language?: string;
   sourceIds: string[];
+  html?: string;
 }
 
 function elementToNode(el: Element): ParsedNode | null {
   const tag = el.tagName.toLowerCase();
+  const html = el.outerHTML;
   const sourceIds: string[] = [];
   const sourceRef = el.querySelector(SOURCE_REF_TAG);
   if (sourceRef) {
@@ -144,12 +159,12 @@ function elementToNode(el: Element): ParsedNode | null {
         return null; // summary handled at document level
       }
       if (el.classList.contains("callout")) {
-        return { kind: "callout", text: el.textContent ?? "", sourceIds };
+        return { kind: "callout", text: el.textContent ?? "", sourceIds, html };
       }
-      return { kind: "paragraph", text: el.textContent ?? "", sourceIds };
+      return { kind: "paragraph", text: el.textContent ?? "", sourceIds, html };
     }
     case "blockquote":
-      return { kind: "quote", text: el.textContent ?? "", sourceIds };
+      return { kind: "quote", text: el.textContent ?? "", sourceIds, html };
     case "h2":
       return null; // h2 opens a section, not a block
     case "h3":
@@ -160,21 +175,21 @@ function elementToNode(el: Element): ParsedNode | null {
       const ids = sourceRefLocal
         ? (sourceRefLocal.getAttribute("data-tweet-ids") ?? "").split(",").filter(Boolean)
         : [];
-      return { kind: "heading", text: el.textContent ?? "", level: Number(tag.slice(1)), sourceIds: ids };
+      return { kind: "heading", text: el.textContent ?? "", level: Number(tag.slice(1)), sourceIds: ids, html };
     }
     case "ul":
     case "ol": {
       const items: string[] = [];
       el.querySelectorAll("li").forEach((li) => items.push(li.textContent ?? ""));
-      return { kind: "list", items, sourceIds };
+      return { kind: "list", items, sourceIds, html };
     }
     case "pre": {
       const code = el.querySelector("code");
       const language = code?.className.match(/language-([\w-]+)/)?.[1];
-      return { kind: "code", text: code?.textContent ?? el.textContent ?? "", language, sourceIds };
+      return { kind: "code", text: code?.textContent ?? el.textContent ?? "", language, sourceIds, html };
     }
     case "hr":
-      return { kind: "divider", text: "", sourceIds };
+      return { kind: "divider", text: "", sourceIds, html };
     default:
       return null;
   }
@@ -195,7 +210,9 @@ export function htmlToDraft(html: string, previous?: Pick<ArticleDraft, "version
   }
 
   let title = "";
+  let titleHtml: string | undefined;
   let summary = "";
+  let summaryHtml: string | undefined;
   const sections: ArticleSection[] = [];
 
   const walk = (container: Element) => {
@@ -214,6 +231,7 @@ export function htmlToDraft(html: string, previous?: Pick<ArticleDraft, "version
 
       if (tag === "h1") {
         title = child.textContent ?? "";
+        titleHtml = child.outerHTML;
         continue;
       }
 
@@ -223,6 +241,7 @@ export function htmlToDraft(html: string, previous?: Pick<ArticleDraft, "version
           id: headingToId(heading, sectionIndex),
           heading: heading.trim(),
           blocks: [],
+          headingHtml: child.outerHTML,
         };
         sections.push(currentSection);
         sectionIndex += 1;
@@ -241,6 +260,7 @@ export function htmlToDraft(html: string, previous?: Pick<ArticleDraft, "version
             id: headingToId(heading, sectionIndex),
             heading,
             blocks: [],
+            headingHtml: node.html,
           };
           sections.push(currentSection);
           sectionIndex += 1;
@@ -251,6 +271,7 @@ export function htmlToDraft(html: string, previous?: Pick<ArticleDraft, "version
       if (node.kind === "paragraph" && summary === "" && title !== "" && currentSection === null) {
         // First paragraph after the title before any h2 is the standfirst.
         summary = (node.text ?? "").trim();
+        summaryHtml = node.html;
         continue;
       }
 
@@ -261,6 +282,7 @@ export function htmlToDraft(html: string, previous?: Pick<ArticleDraft, "version
         level: node.level,
         language: node.language,
         sourceIds: node.sourceIds.length > 0 ? node.sourceIds : undefined,
+        html: node.html,
       };
 
       if (node.sourceIds.length > 0 && block.kind !== "quote") {
@@ -304,6 +326,8 @@ export function htmlToDraft(html: string, previous?: Pick<ArticleDraft, "version
     summary: summary.trim() || "",
     sections,
     wordCount: 0,
+    titleHtml,
+    summaryHtml,
   };
 
   draft.wordCount = computeWordCount(draft);

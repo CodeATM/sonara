@@ -50,6 +50,8 @@ export function ThreadProject({ project }: { project: Project }) {
       project={project}
       collection={collection}
       tweets={tweets}
+      posts={posts}
+      onPostsChange={setPosts}
       onPreviewToggle={() => setStep("preview")}
     />
   );

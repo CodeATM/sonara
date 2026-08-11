@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { TweetItem } from "@/lib/mock-dashboard-data";
 import { TweetHoverMenu } from "@/components/dashboard/collections/tweet-hover-menu";
+import { TweetDetailDialog } from "@/components/dashboard/library/tweet-detail-dialog";
 
 export interface TweetRowProps {
   tweet: TweetItem;
@@ -14,6 +15,7 @@ export interface TweetRowProps {
 }
 
 export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const initials = tweet.name
     .split(" ")
     .map((n) => n[0])
@@ -32,7 +34,7 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
     ) {
       return;
     }
-    onSelectToggle();
+    setIsDetailOpen(true);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -49,6 +51,7 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
   };
 
   return (
+    <>
     <div
       data-tweet-row
       tabIndex={0}
@@ -135,5 +138,12 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
         <TweetHoverMenu tweet={tweet} />
       </div>
     </div>
+
+    <TweetDetailDialog
+      tweet={tweet}
+      open={isDetailOpen}
+      onOpenChange={setIsDetailOpen}
+    />
+    </>
   );
 }

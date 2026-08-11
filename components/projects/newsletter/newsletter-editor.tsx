@@ -12,34 +12,12 @@ import { NewsletterEditionPanel } from "./newsletter-edition-panel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Save,
   Eye,
-  Sparkles,
   Send,
-  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-
-const DEFAULT_DOCUMENT: NewsletterDocument = {
-  title: "",
-  blocks: [],
-};
-
-const DEFAULT_META: NewsletterEditionMeta = {
-  subjectLine: "",
-  previewText: "",
-  senderName: "",
-  senderEmail: "",
-  audienceId: null,
-};
 
 interface NewsletterEditorProps {
   project: Project;
@@ -90,10 +68,6 @@ export function NewsletterEditor({
     toast.success("Block inserted into newsletter.");
   };
 
-  const handleAiAction = (action: string) => {
-    toast.info(`AI: ${action}`);
-  };
-
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] w-full bg-background">
       {/* Header */}
@@ -114,49 +88,6 @@ export function NewsletterEditor({
             <Save className={cn("h-3.5 w-3.5", isSaving ? "text-primary animate-spin" : "text-success")} />
             <span>{isSaving ? "Saving..." : saveTime}</span>
           </div>
-
-          {/* AI Tools */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1.5 text-xs font-semibold border-border/40 bg-transparent text-primary hover:bg-primary/5 cursor-pointer"
-              >
-                <Sparkles className="h-3.5 w-3.5 fill-current animate-pulse" />
-                AI Tools
-                <ChevronDown className="h-3 w-3 opacity-50" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 font-sans">
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("generate_newsletter")}>
-                Generate from Collection
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("generate_outline")}>
-                Generate Outline
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("suggest_subject")}>
-                Suggest Subject Line
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("suggest_preview")}>
-                Suggest Preview Text
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("improve_structure")}>
-                Improve Structure
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("change_tone")}>
-                Change Tone
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("generate_cta")}>
-                Generate CTA
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("editorial_review")}>
-                Editorial Review
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
 
           <Button
             size="sm"

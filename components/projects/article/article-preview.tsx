@@ -7,8 +7,11 @@ import type { Tweet } from "@/types/tweets";
 import type { ArticleDraft } from "@/types/articles";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ArrowLeft, Share2, Globe, ExternalLink, Database } from "lucide-react";
+import { ArrowLeft, Globe, ExternalLink, Database } from "lucide-react";
 import { draftToHtml } from "@/lib/article/convert";
+import { useAuth } from "@/hooks/use-auth";
+import { resolveCitations } from "@/lib/article/citations";
+import { ArticleExportMenu } from "./article-export-menu";
 
 export interface ArticlePreviewProps {
   project: Project;
@@ -17,45 +20,6 @@ export interface ArticlePreviewProps {
   /** The canonical draft — the preview renders the sanitized projection of it. */
   draft: ArticleDraft;
   onBackToEditor: () => void;
-}
-
-interface Citation {
-  id: string;
-  title: string;
-  source: string;
-  url: string | null;
-}
-
-/** Resolve every source reference in the draft against the collection's tweets. */
-function resolveCitations(draft: ArticleDraft, tweets: Tweet[]): Citation[] {
-  const ids = new Set<string>();
-  for (const section of draft.sections) {
-    for (const block of section.blocks) {
-      for (const id of block.sourceIds ?? []) ids.add(id);
-      if (block.sourceId) ids.add(block.sourceId);
-    }
-  }
-
-  const byId = new Map<string, Tweet>();
-  const byPublicId = new Map<string, Tweet>();
-  for (const tweet of tweets) {
-    byId.set(tweet.id, tweet);
-    byPublicId.set(tweet.publicId, tweet);
-  }
-
-  const citations: Citation[] = [];
-  let ordinal = 1;
-  for (const id of ids) {
-    const tweet = byId.get(id) ?? byPublicId.get(id);
-    if (!tweet) continue;
-    citations.push({
-      id: String(ordinal++),
-      title: tweet.authorName,
-      source: `@${tweet.authorHandle} — ${tweet.text}`,
-      url: tweet.sourceUrl || null,
-    });
-  }
-  return citations;
 }
 
 /** Word count across the whole draft (title + summary + all sections). */
@@ -78,13 +42,16 @@ function draftWordCount(draft: ArticleDraft): number {
 /**
  * The editor renders inline source-reference nodes as badge chips (its
  * NodeView). Static HTML has no NodeView, so render the same badge markup so
- * the preview is pixel-identical to the editor.
+ * the preview is pixel-identical to the editor. Matches both the structurally
+ * rebuilt span (`<span data-type="source-reference" ...></span>`) and the
+ * editor's rendered span (which carries a class + label text).
  */
 function renderSourceBadges(html: string): string {
   return html.replace(
-    /<span data-type="source-reference" data-tweet-ids="[^"]*" data-count="(\d+)"><\/span>/g,
-    (_match, count: string) => {
-      const n = Number(count || 1);
+    /<span[^>]*data-type="source-reference"[^>]*>.*?<\/span>/gi,
+    (span) => {
+      const countMatch = span.match(/data-count="(\d+)"/);
+      const n = countMatch ? Number(countMatch[1] || 1) : 1;
       return `<span class="source-badge" data-type="source-reference">[ ${n} source${n === 1 ? "" : "s"} ]</span>`;
     }
   );
@@ -102,8 +69,18 @@ export function ArticlePreview({
   const wordCount = draftWordCount(draft);
   const readTime = Math.max(1, Math.ceil(wordCount / 200));
 
+  // The byline is the account that owns the project (the creator).
+  const { user: currentUser } = useAuth();
+  const byline = currentUser?.name?.trim() || "Sonara Editor";
+  const initials = byline
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
-    <div className="dark w-full min-h-screen bg-[#0d0d0e] text-[#f4f4f5] flex flex-col font-sans select-text">
+    <div className="dark w-full h-[calc(100vh-4rem)] bg-[#0d0d0e] text-[#f4f4f5] flex flex-col font-sans select-text">
 
       {/* Top Preview Control Header */}
       <header className="h-16 border-b border-border/10 flex items-center justify-between px-4 md:px-8 shrink-0 bg-[#0d0d0e]/80 backdrop-blur sticky top-0 z-15 font-sans select-none">
@@ -131,14 +108,12 @@ export function ArticlePreview({
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-9 font-semibold text-xs border border-border/10 text-foreground hover:bg-secondary/40 cursor-pointer rounded-lg gap-1.5"
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            Export
-          </Button>
+          <ArticleExportMenu
+            draft={draft}
+            citations={citations}
+            author={byline}
+            projectName={project.name}
+          />
           <Button
             size="sm"
             className="h-9 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg gap-1.5 cursor-pointer shadow-sm shadow-primary/20"
@@ -162,11 +137,11 @@ export function ArticlePreview({
             <div className="flex items-center justify-center gap-3">
               <Avatar className="h-9 w-9 border border-border/20 shrink-0">
                 <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold font-sans">
-                  SE
+                  {initials || "SE"}
                 </AvatarFallback>
               </Avatar>
               <div className="text-left leading-none font-sans">
-                <p className="font-bold text-xs text-foreground">Sonara Editor</p>
+                <p className="font-bold text-xs text-foreground">{byline}</p>
                 <span className="text-[10px] text-muted-foreground mt-1 block">
                   Drafted from {project.collection?.name ?? "source collection"}
                 </span>

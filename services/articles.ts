@@ -18,7 +18,8 @@ function unwrap<T>(raw: unknown): T {
 }
 
 export interface SaveArticleInput {
-  documentVersion: number;
+  /** The article row's `updatedAt` the client last read (concurrency token). */
+  updatedAt: string;
   content: ArticleDraft;
 }
 

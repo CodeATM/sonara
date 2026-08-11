@@ -5,22 +5,23 @@
  * Responsibilities:
  *   - debounce edits (timer reset on every keystroke),
  *   - serialize saves (never two in flight at once; coalesce),
- *   - optimistic-concurrency: echo the `documentVersion` the cache holds and
- *     only adopt a save's new version when it is the LATEST issued save
- *     (a stale response can never roll the version back),
+ *   - optimistic-concurrency: echo the latest revision token the cache holds
+ *     (for articles the row's `updatedAt`, for podcast scripts `documentVersion`)
+ *     and only adopt a save's new revision when it is the LATEST issued save
+ *     (a stale response can never roll the revision back),
  *   - `onConflict` on 409 so the caller can refetch/reload,
  *   - expose a stable status stream (idle/dirty/saving/saved/error/conflict).
  */
 import type { AutosaveState } from "@/types/articles";
 
-export interface AutosaveDeps<S> {
+export interface AutosaveDeps<S, R = string> {
   debounceMs: number;
-  /** Latest known document version (from the query cache). */
-  getDocumentVersion: () => number;
+  /** Latest known revision token (from the query cache). */
+  getRevision: () => R;
   /** Latest draft to persist (called at save time, not at markDirty time). */
   getContent: () => S;
   /** Persist one draft. Must reject with the configured conflict code on 409. */
-  save: (input: { documentVersion: number; content: S }) => Promise<{ documentVersion: number }>;
+  save: (input: { revision: R; content: S }) => Promise<{ revision: R }>;
   /** Invoked on every status change (throttled to meaningful transitions). */
   onEvent: (state: AutosaveState) => void;
   /** Called when a 409 conflict is detected — e.g. invalidate + refetch. */
@@ -39,13 +40,15 @@ export interface AutosaveController {
   markDirty(): void;
   /** Force an immediate save (manual "Save" button) bypassing the debounce. */
   saveNow(): Promise<void>;
+  /** Save immediately only if there are pending edits (no-op otherwise). */
+  flush(): Promise<void>;
   /** Cancel pending timers / in-flight saves. */
   dispose(): void;
   /** Current status for sync reads. */
   getStatus(): AutosaveState;
 }
 
-export function createAutosaveController<S>(deps: AutosaveDeps<S>): AutosaveController {
+export function createAutosaveController<S, R = string>(deps: AutosaveDeps<S, R>): AutosaveController {
   const conflictCode = deps.conflictCode ?? "ARTICLE_VERSION_CONFLICT";
   let timer: ReturnType<typeof setTimeout> | null = null;
   let dirty = false;
@@ -71,15 +74,15 @@ export function createAutosaveController<S>(deps: AutosaveDeps<S>): AutosaveCont
     inFlight = true;
     pendingAfterSave = false;
     const seq = ++saveSeq;
-    const documentVersion = deps.getDocumentVersion();
+    const revision = deps.getRevision();
     const content = deps.getContent();
 
     emit({ kind: "saving" });
 
     try {
-      await deps.save({ documentVersion, content });
+      await deps.save({ revision, content });
       if (disposed) return;
-      // Only the latest save may adopt its version.
+      // Only the latest save may adopt its revision.
       if (seq === saveSeq) {
         emit({ kind: "saved", at: now() });
         dirty = false;
@@ -139,6 +142,15 @@ export function createAutosaveController<S>(deps: AutosaveDeps<S>): AutosaveCont
       }
       if (!dirty) {
         dirty = true;
+      }
+      return runSave();
+    },
+    flush() {
+      if (disposed) return Promise.resolve();
+      if (!dirty) return Promise.resolve();
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
       }
       return runSave();
     },

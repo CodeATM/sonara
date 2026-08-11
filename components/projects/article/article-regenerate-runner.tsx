@@ -25,21 +25,32 @@ export function ArticleRegenerateRunner({
   project: Project;
   onDone: (article: Article) => void;
 }) {
-  const { state, regenerate } = useArticleRegeneration(project.publicId);
+  const { state, regenerate, keepChecking } = useArticleRegeneration(project.publicId);
   const onDoneRef = React.useRef(onDone);
   onDoneRef.current = onDone;
 
+  // Kick off regeneration on mount. `regenerate`'s identity is NOT stable (it
+  // closes over `projectId` and a `useArticle` query object), so depend on
+  // nothing and call through a ref. One-shot via `startedRef`, which the
+  // cleanup resets: under React 18 StrictMode the dev-only mount → cleanup →
+  // remount sequence then starts a SECOND, un-aborted poll. That second call
+  // is safe — the server's input-fingerprint dedup reuses the same generation.
+  const regenerateRef = React.useRef(regenerate);
+  regenerateRef.current = regenerate;
   const startedRef = React.useRef(false);
   React.useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    void regenerate();
-  }, [regenerate]);
+    void regenerateRef.current();
+    return () => {
+      startedRef.current = false;
+    };
+  }, []);
 
   // Surface the freshly-materialized article to the parent exactly once.
   const doneRef = React.useRef(false);
   React.useEffect(() => {
-    if (state.kind === "failed") {
+    if (state.kind === "failed" || state.kind === "timeout") {
       doneRef.current = false;
       return;
     }
@@ -55,6 +66,7 @@ export function ArticleRegenerateRunner({
 
   const isRunning = state.kind === "running";
   const isFailed = state.kind === "failed";
+  const isTimeout = state.kind === "timeout";
 
   return (
     <div className="flex-1 w-full flex items-center justify-center p-6 bg-background">
@@ -62,7 +74,7 @@ export function ArticleRegenerateRunner({
         <CardContent className="p-8 space-y-6">
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="h-14 w-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center animate-pulse">
-              {isFailed ? (
+              {isFailed || isTimeout ? (
                 <AlertTriangle className="h-7 w-7" />
               ) : (
                 <Sparkles className="h-7 w-7" />
@@ -73,12 +85,14 @@ export function ArticleRegenerateRunner({
                 Sonara AI Pipeline
               </span>
               <h2 className="text-xl font-bold text-foreground">
-                {isFailed ? "Regeneration Failed" : "Regenerating Article"}
+                {isFailed ? "Regeneration Failed" : isTimeout ? "Still Generating" : "Regenerating Article"}
               </h2>
               <p className="text-xs text-muted-foreground max-w-xs mt-1">
                 {isFailed
                   ? "We couldn't rewrite the article. Please try again."
-                  : "Reusing your saved plan, outline and sources — rewriting only the content. Your previous draft stays in version history."}
+                  : isTimeout
+                    ? "The rewrite is still running in the background — this screen just lost the live connection. Keep checking, or leave and return later."
+                    : "Reusing your saved plan, outline and sources — rewriting only the content. Your previous draft stays in version history."}
               </p>
             </div>
           </div>
@@ -105,6 +119,23 @@ export function ArticleRegenerateRunner({
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Try Again
+              </Button>
+            </div>
+          )}
+
+          {isTimeout && state.kind === "timeout" && state.message && (
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2 max-w-full">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span className="break-words">{state.message}</span>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => void keepChecking()}
+                className="h-9 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg cursor-pointer"
+              >
+                <Loader2 className="h-3.5 w-3.5" />
+                Keep Checking
               </Button>
             </div>
           )}

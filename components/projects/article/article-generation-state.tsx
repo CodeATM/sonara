@@ -80,20 +80,30 @@ export function ArticleGenerationState({
 
   const [editablePlan, setEditablePlan] = React.useState<EditorialPlan | null>(null);
 
-  const { progress, plan, article, startPlanning, continueDraft } = useArticleGeneration({
+  const { progress, plan, article, startPlanning, continueDraft, resume } = useArticleGeneration({
     projectId: project.publicId,
     collectionId: collection?.publicId ?? project.collectionId,
     tweetIds: tweets.map((t) => t.publicId),
     intent,
   });
 
-  // Kick off planning once on mount.
+  // Kick off planning on mount. `startPlanning`'s identity is NOT stable
+  // (it closes over `intent`/`tweetIds` recreated each render), so depend on
+  // nothing and call through a ref. One-shot via `startedRef`, which the
+  // cleanup resets: under React 18 StrictMode the dev-only mount → cleanup →
+  // remount sequence then starts a SECOND, un-aborted poll. That second call
+  // is safe — the server's input-fingerprint dedup reuses the same generation.
+  const startPlanningRef = React.useRef(startPlanning);
+  startPlanningRef.current = startPlanning;
   const startedRef = React.useRef(false);
   React.useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    void startPlanning();
-  }, [startPlanning]);
+    void startPlanningRef.current();
+    return () => {
+      startedRef.current = false;
+    };
+  }, []);
 
   // Pause at ideation with the plan the user can edit before drafting.
   React.useEffect(() => {
@@ -120,8 +130,9 @@ export function ArticleGenerationState({
   }, [continueDraft]);
 
   const steps = React.useMemo(() => stepsForPhase(progress.phase), [progress.phase]);
-  const isRunning = progress.phase !== "failed";
+  const isTimeout = progress.phase === "timeout";
   const isFailed = progress.phase === "failed";
+  const isRunning = !isFailed && !isTimeout && progress.phase !== "ideation";
 
   if (progress.phase === "ideation" && editablePlan) {
     return (
@@ -131,7 +142,6 @@ export function ArticleGenerationState({
         onPlanChange={setEditablePlan}
         onGenerate={handleGenerateFromOutline}
         onRegenerate={() => {
-          startedRef.current = false;
           completedRef.current = false;
           setEditablePlan(null);
           void startPlanning();
@@ -151,12 +161,14 @@ export function ArticleGenerationState({
             <div className="space-y-1">
               <span className="text-[10px] font-bold tracking-widest text-primary uppercase">Sonara AI Pipeline</span>
               <h2 className="text-xl font-bold text-foreground">
-                {isFailed ? "Generation Failed" : "Analyzing Collection"}
+                {isFailed ? "Generation Failed" : isTimeout ? "Still Generating" : "Analyzing Collection"}
               </h2>
               <p className="text-xs text-muted-foreground max-w-xs mt-1">
                 {isFailed
                   ? "We couldn't finish the article draft. Please try again."
-                  : "Running the two-pass pipeline: editorial planning, then drafting from the plan."}
+                  : isTimeout
+                    ? "The article is still being written in the background — this screen just lost the live connection. Keep checking, or leave and return later."
+                    : "Running the two-pass pipeline: editorial planning, then drafting from the plan."}
               </p>
             </div>
           </div>
@@ -215,7 +227,24 @@ export function ArticleGenerationState({
             </div>
           )}
 
-          {!isRunning && !isFailed && (
+          {isTimeout && progress.error && (
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2 max-w-full">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span className="break-words">{progress.error}</span>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => void resume()}
+                className="h-9 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Keep Checking
+              </Button>
+            </div>
+          )}
+
+          {!isRunning && !isFailed && !isTimeout && (
             <p className="text-center text-[11px] text-muted-foreground font-semibold">
               Draft complete — opening editor...
             </p>

@@ -46,8 +46,8 @@ export function BulkCommandBar({ selectedIds, clearSelection }: BulkCommandBarPr
 
   if (selectedIds.length === 0) return null;
 
-  const handleBulkAddToCollection = (col: { id: string; name: string } | null) => {
-    bulkAddToCollection(selectedIds, col?.id ?? null, col?.name);
+  const handleBulkAddToCollection = (col: { id: string; publicId?: string; name: string } | null) => {
+    bulkAddToCollection(selectedIds, col?.publicId ?? col?.id ?? null, col?.name);
     clearSelection();
   };
 

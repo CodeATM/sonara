@@ -90,7 +90,7 @@ export function PodcastProject({
   }
 
   return (
-    <div className="w-full min-h-screen relative flex flex-col">
+    <div className="w-full h-full relative flex flex-col">
       {step === "config" && (
         <PodcastGenerationConfig
           project={project}

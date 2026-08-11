@@ -5,7 +5,7 @@ import type { ThreadPost } from "@/types/thread";
 import type { Project } from "@/types/projects";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Twitter, User } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 
 interface ThreadPreviewProps {
   project: Project;
@@ -13,7 +13,9 @@ interface ThreadPreviewProps {
   onBack: () => void;
 }
 
-export function ThreadPreview({ project, posts, onBack }: ThreadPreviewProps) {
+export function ThreadPreview({ posts, onBack }: ThreadPreviewProps) {
+  const { user: currentUser } = useAuth();
+  const byline = currentUser?.name?.trim() || "Sonara Editor";
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col bg-background">
       {/* Header */}
@@ -48,8 +50,7 @@ export function ThreadPreview({ project, posts, onBack }: ThreadPreviewProps) {
               {/* Post content */}
               <div className="flex-1 pb-2 min-w-0">
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="font-bold text-sm text-foreground">Sonara Editor</span>
-                  <span className="text-xs text-muted-foreground">@sonaraeditor</span>
+                  <span className="font-bold text-sm text-foreground">{byline}</span>
                   <span className="text-xs text-muted-foreground ml-auto">
                     {String(index + 1).padStart(2, "0")}/{String(posts.length).padStart(2, "0")}
                   </span>

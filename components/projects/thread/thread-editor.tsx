@@ -28,18 +28,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Sparkles,
   Save,
   Eye,
   Plus,
-  ChevronDown,
   Maximize2,
   Minimize2,
 } from "lucide-react";
@@ -50,6 +41,8 @@ interface ThreadEditorProps {
   project: Project;
   collection?: Collection;
   tweets: Tweet[];
+  posts: ThreadPost[];
+  onPostsChange: React.Dispatch<React.SetStateAction<ThreadPost[]>>;
   onPreviewToggle: () => void;
 }
 
@@ -57,12 +50,10 @@ export function ThreadEditor({
   project,
   collection,
   tweets,
+  posts,
+  onPostsChange,
   onPreviewToggle,
 }: ThreadEditorProps) {
-  const [posts, setPosts] = React.useState<ThreadPost[]>([
-    createPost(0),
-    createPost(1),
-  ]);
   const [selectedPostId, setSelectedPostId] = React.useState<string>(posts[0].id);
   const [activeTab, setActiveTab] = React.useState<"structure" | "review">("structure");
   const [isSaving, setIsSaving] = React.useState(false);
@@ -89,7 +80,7 @@ export function ThreadEditor({
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    setPosts((prev) => {
+    onPostsChange((prev) => {
       const oldIndex = prev.findIndex((p) => p.id === active.id);
       const newIndex = prev.findIndex((p) => p.id === over.id);
       return arrayMove(prev, oldIndex, newIndex).map((p, i) => ({ ...p, order: i }));
@@ -98,7 +89,7 @@ export function ThreadEditor({
   };
 
   const updatePost = (id: string, content: string) => {
-    setPosts((prev) =>
+    onPostsChange((prev) =>
       prev.map((p) =>
         p.id === id ? { ...p, content, characterCount: content.length } : p
       )
@@ -111,7 +102,7 @@ export function ThreadEditor({
       toast.error("A thread needs at least one post.");
       return;
     }
-    setPosts((prev) => prev.filter((p) => p.id !== id).map((p, i) => ({ ...p, order: i })));
+    onPostsChange((prev) => prev.filter((p) => p.id !== id).map((p, i) => ({ ...p, order: i })));
   };
 
   const duplicatePost = (id: string) => {
@@ -121,7 +112,7 @@ export function ThreadEditor({
     const copy: ThreadPost = { ...original, id: crypto.randomUUID(), order: idx + 1 };
     const next = [...posts];
     next.splice(idx + 1, 0, copy);
-    setPosts(next.map((p, i) => ({ ...p, order: i })));
+    onPostsChange(next.map((p, i) => ({ ...p, order: i })));
     triggerAutosave();
   };
 
@@ -132,13 +123,13 @@ export function ThreadEditor({
     const np = createPost(insertAt);
     const next = [...posts];
     next.splice(insertAt, 0, np);
-    setPosts(next.map((p, i) => ({ ...p, order: i })));
+    onPostsChange(next.map((p, i) => ({ ...p, order: i })));
     setSelectedPostId(np.id);
   };
 
   const addPostAtEnd = () => {
     const np = createPost(posts.length);
-    setPosts((prev) => [...prev, np]);
+    onPostsChange((prev) => [...prev, np]);
     setSelectedPostId(np.id);
   };
 
@@ -148,10 +139,6 @@ export function ThreadEditor({
     const quote = `"${tweet.text}" — @${tweet.authorHandle}`;
     updatePost(selectedPostId, selected.content ? `${selected.content}\n\n${quote}` : quote);
     toast.success("Source inserted into selected post.");
-  };
-
-  const handleAiAction = (action: string, postId?: string) => {
-    toast.info(postId ? `AI: ${action} on post ${posts.findIndex((p) => p.id === postId) + 1}` : `AI: ${action} on full thread`);
   };
 
   const navigateToPost = (index: number) => {
@@ -193,43 +180,6 @@ export function ThreadEditor({
             <Save className={cn("h-3.5 w-3.5", isSaving ? "text-primary animate-spin" : "text-success")} />
             <span>{isSaving ? "Saving..." : saveTime}</span>
           </div>
-
-          {/* Thread-level AI */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1.5 text-xs font-semibold border-border/40 bg-transparent text-primary hover:bg-primary/5 cursor-pointer"
-              >
-                <Sparkles className="h-3.5 w-3.5 fill-current animate-pulse" />
-                AI Tools
-                <ChevronDown className="h-3 w-3 opacity-50" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52 font-sans">
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("generate_thread")}>
-                Generate Thread from Collection
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("improve_hook")}>
-                Improve Hook
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("improve_structure")}>
-                Improve Structure
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("improve_thread")}>
-                Improve Thread
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("cta")}>
-                Generate CTA
-              </DropdownMenuItem>
-              <DropdownMenuItem className="text-xs" onClick={() => handleAiAction("use_sources")}>
-                Use Collection Sources
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
 
           <Button
             variant="outline"
@@ -288,7 +238,6 @@ export function ThreadEditor({
                       onDuplicate={() => duplicatePost(post.id)}
                       onInsertAfter={() => insertPost(post.id, false)}
                       onInsertBefore={() => insertPost(post.id, true)}
-                      onAiAction={handleAiAction}
                       onLinkSource={() => {}}
                     />
                   </div>
@@ -314,7 +263,6 @@ export function ThreadEditor({
             activeTab={activeTab}
             onTabChange={setActiveTab}
             onNavigateToPost={navigateToPost}
-            onAiAction={handleAiAction}
           />
         )}
       </div>

@@ -75,7 +75,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       TweetService.getTweets({ limit: 100 }),
       CollectionService.getCollections({ limit: 100 }),
     ]);
-    const nameById = new Map(collectionResult.items.map((c) => [c.id, c.name]));
+    const nameById = new Map(collectionResult.items.map((c) => [c.publicId ?? c.id, c.name]));
     const apiTweets = tweetResult.items.map((tweet) =>
       mapApiTweetToItem(tweet, (id) => nameById.get(id))
     );
@@ -223,7 +223,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       () => {
         const updatedTweets = tweets.filter((t) => t.id !== tweetId);
         const updatedCollections = collections.map((col) =>
-          tweet.collectionId && col.id === tweet.collectionId
+          tweet.collectionId && (col.publicId ?? col.id) === tweet.collectionId
             ? { ...col, tweetsCount: Math.max(0, col.tweetsCount - 1) }
             : col
         );
@@ -303,10 +303,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         );
 
         const updatedCollections = collections.map((col) => {
-          if (collectionId && col.id === collectionId && oldCollectionId !== collectionId) {
+          if (collectionId && (col.publicId ?? col.id) === collectionId && oldCollectionId !== collectionId) {
             return { ...col, tweetsCount: col.tweetsCount + 1 };
           }
-          if (oldCollectionId && col.id === oldCollectionId && oldCollectionId !== collectionId) {
+          if (oldCollectionId && (col.publicId ?? col.id) === oldCollectionId && oldCollectionId !== collectionId) {
             return { ...col, tweetsCount: Math.max(0, col.tweetsCount - 1) };
           }
           return col;
@@ -345,11 +345,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         const updatedCollections = collections.map((col) => {
           const addedCount = tweetIds.filter((id) => {
             const t = tweets.find((x) => x.id === id);
-            return t && t.collectionId !== collectionId && collectionId === col.id;
+            return t && t.collectionId !== collectionId && collectionId === (col.publicId ?? col.id);
           }).length;
           const removedCount = tweetIds.filter((id) => {
             const t = tweets.find((x) => x.id === id);
-            return t && t.collectionId === col.id && collectionId !== col.id;
+            return t && t.collectionId === (col.publicId ?? col.id) && collectionId !== (col.publicId ?? col.id);
           }).length;
           if (addedCount > 0 || removedCount > 0) {
             return { ...col, tweetsCount: Math.max(0, col.tweetsCount + addedCount - removedCount) };
@@ -431,7 +431,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         const updatedTweets = tweets.filter((t) => !tweetIds.includes(t.id));
         const updatedCollections = collections.map((col) => {
           const deletedFromCol = tweets.filter(
-            (t) => tweetIds.includes(t.id) && t.collectionId === col.id
+            (t) => tweetIds.includes(t.id) && t.collectionId === (col.publicId ?? col.id)
           ).length;
           return { ...col, tweetsCount: Math.max(0, col.tweetsCount - deletedFromCol) };
         });

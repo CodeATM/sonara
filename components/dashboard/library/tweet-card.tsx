@@ -11,7 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { TweetItem } from "@/lib/mock-dashboard-data";
 import { useWorkspaceStore } from "@/components/providers/workspace-store";
 import { useCollections } from "@/hooks/use-collections";
+import { mapItemToTweet } from "@/lib/tweet-mapper";
 import { TagPickerContent } from "./tag-picker";
+import { TweetInsightDialog } from "@/components/projects/article/tweet-insight-dialog";
 import { 
   Star, 
   FolderPlus, 
@@ -47,10 +49,9 @@ export interface TweetCardProps {
   tweet: TweetItem;
   isSelected: boolean;
   onSelectToggle: () => void;
-  onOpenDetails?: () => void;
 }
 
-export function TweetCard({ tweet, isSelected, onSelectToggle, onOpenDetails }: TweetCardProps) {
+export function TweetCard({ tweet, isSelected, onSelectToggle }: TweetCardProps) {
   const { 
     toggleFavorite, 
     toggleArchive, 
@@ -62,9 +63,10 @@ export function TweetCard({ tweet, isSelected, onSelectToggle, onOpenDetails }: 
 
   const { data: collectionsData } = useCollections({ limit: 100 });
   const collectionList = collectionsData?.items ?? [];
-  const collection = collectionList.find((c) => c.id === tweet.collectionId);
+  const collection = collectionList.find((c) => (c.publicId ?? c.id) === tweet.collectionId);
 
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const handleDelete = () => {
     toast(`Delete this tweet?`, {
@@ -96,7 +98,7 @@ export function TweetCard({ tweet, isSelected, onSelectToggle, onOpenDetails }: 
   const isShortQuote = tweet.content.length < 85 && tweet.mediaType === "text";
 
   const handleCardClick = (e: React.MouseEvent) => {
-    // Avoid toggling selection when clicking inside interactive triggers
+    // Avoid opening details when clicking inside interactive triggers
     const target = e.target as HTMLElement;
     if (
       target.closest("button") || 
@@ -108,10 +110,11 @@ export function TweetCard({ tweet, isSelected, onSelectToggle, onOpenDetails }: 
     ) {
       return;
     }
-    onSelectToggle();
+    setIsDetailOpen(true);
   };
 
   return (
+    <>
     <Card 
       onClick={handleCardClick}
       className={`group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border/20 dark:border-white/[0.03] bg-card p-6 shadow-xs transition-all duration-200 hover:shadow-sm hover:border-border/50 hover:bg-secondary/[0.02] dark:hover:bg-white/[0.01] cursor-pointer ${
@@ -181,13 +184,13 @@ export function TweetCard({ tweet, isSelected, onSelectToggle, onOpenDetails }: 
         </div>
 
         {/* Tweet content (Hero Typography) */}
-        <div className="flex-1 flex flex-col justify-center py-2">
+        <div className="flex-1 flex flex-col justify-center py-2 h-[7.25rem]">
           {isShortQuote ? (
-            <p className="text-base sm:text-lg font-light text-foreground/95 tracking-wide text-center leading-relaxed font-serif italic py-2">
+            <p className="text-base sm:text-lg font-light text-foreground/95 tracking-wide text-center leading-relaxed font-serif italic py-2 line-clamp-4">
               &ldquo;{tweet.content}&rdquo;
             </p>
           ) : (
-            <p className="text-[14px] sm:text-[14.5px] text-foreground/90 leading-relaxed font-normal whitespace-pre-wrap break-words pr-1">
+            <p className="text-[14px] sm:text-[14.5px] text-foreground/90 leading-relaxed font-normal whitespace-pre-wrap break-words pr-1 line-clamp-5">
               {tweet.content}
             </p>
           )}
@@ -329,11 +332,11 @@ export function TweetCard({ tweet, isSelected, onSelectToggle, onOpenDetails }: 
               {collectionList.map((col) => (
                 <DropdownMenuItem 
                   key={col.id} 
-                  onClick={() => moveTweetToCollection(tweet.id, col.id, col.name)}
+                  onClick={() => moveTweetToCollection(tweet.id, col.publicId ?? col.id, col.name)}
                   className="text-xs justify-between gap-2"
                 >
                   <span className="truncate">{col.name}</span>
-                  {tweet.collectionId === col.id && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+                  {tweet.collectionId === (col.publicId ?? col.id) && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
                 </DropdownMenuItem>
               ))}
               {tweet.collectionId && (
@@ -381,20 +384,18 @@ export function TweetCard({ tweet, isSelected, onSelectToggle, onOpenDetails }: 
           </Button>
 
           {/* Details */}
-          {onOpenDetails && (
-            <Button 
-              size="icon" 
-              variant="ghost" 
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenDetails();
-              }}
-              className="h-8 w-8 rounded-full cursor-pointer hover:bg-muted dark:hover:bg-neutral-800 text-muted-foreground hover:text-foreground dark:text-neutral-400 dark:hover:text-white p-0"
-              title="View details"
-            >
-              <Eye className="h-4 w-4" />
-            </Button>
-          )}
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsDetailOpen(true);
+            }}
+            className="h-8 w-8 rounded-full cursor-pointer hover:bg-muted dark:hover:bg-neutral-800 text-muted-foreground hover:text-foreground dark:text-neutral-400 dark:hover:text-white p-0"
+            title="View details"
+          >
+            <Eye className="h-4 w-4" />
+          </Button>
 
           {/* Delete Tweet */}
           <Button 
@@ -410,6 +411,14 @@ export function TweetCard({ tweet, isSelected, onSelectToggle, onOpenDetails }: 
 
       </div>
     </Card>
+
+    <TweetInsightDialog
+      tweet={isDetailOpen ? mapItemToTweet(tweet) : null}
+      collectionName={collection?.name}
+      onClose={() => setIsDetailOpen(false)}
+      onInsert={() => setIsDetailOpen(false)}
+    />
+    </>
   );
 }
 

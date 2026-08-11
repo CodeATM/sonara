@@ -21,7 +21,7 @@ export function PodcastPreview({ project, script, onBackToEditor }: PodcastPrevi
   const sourceCount = preview.sourceCount;
 
   return (
-    <div className="w-full min-h-screen bg-[#0d0d0e] text-[#f4f4f5] flex flex-col font-sans select-text">
+    <div className="w-full h-[calc(100vh-4rem)] bg-[#0d0d0e] text-[#f4f4f5] flex flex-col font-sans select-text">
       {/* Top Preview Control Header */}
       <header className="h-16 border-b border-border/10 flex items-center justify-between px-4 md:px-8 shrink-0 bg-[#0d0d0e]/80 backdrop-blur sticky top-0 z-15 select-none">
         <Button

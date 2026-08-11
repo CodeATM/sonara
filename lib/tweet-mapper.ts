@@ -35,6 +35,43 @@ export function mapApiTweetToItem(
   };
 }
 
+/**
+ * Maps a dashboard `TweetItem` back onto the backend `Tweet` shape. Used by the
+ * Tweet Library to open the same `TweetInsightDialog` the project page uses.
+ * Fields the item doesn't carry (source URL, replies, raw timestamps, etc.)
+ * fall back to safe defaults; the dialog renders gracefully without them.
+ */
+export function mapItemToTweet(item: TweetItem): Tweet {
+  return {
+    id: item.id,
+    publicId: item.id,
+    userId: "",
+    tweetId: item.id,
+    text: item.content,
+    authorHandle: item.handle,
+    authorName: item.name,
+    authorAvatarUrl: item.avatarUrl ?? null,
+    sourceUrl: "",
+    mediaUrls: item.mediaUrls ?? [],
+    metricsLikes: item.likesCount,
+    metricsRetweets: item.retweetsCount,
+    metricsReplies: 0,
+    isThread:
+      item.mediaType === "thread" ||
+      item.tags.includes("thread") ||
+      item.content.includes("🧵") ||
+      item.content.includes("1/"),
+    isFavorite: item.isFavorite,
+    isArchived: item.isArchived,
+    deletedAt: null,
+    rawMetadata: null,
+    createdAt: item.capturedAt,
+    savedAt: item.capturedAt,
+    tags: item.tags.map((name) => ({ id: name, name })),
+    collectionIds: item.collectionId ? [item.collectionId] : [],
+  };
+}
+
 function inferMediaType(tweet: Tweet): TweetItem["mediaType"] {
   if (tweet.isThread) return "thread";
   if (tweet.mediaUrls.some((url) => /\.(mp4|mov|webm)(\?|$)/i.test(url))) return "video";

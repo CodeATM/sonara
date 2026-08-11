@@ -2,9 +2,8 @@
 
 import * as React from "react";
 import type { ThreadPost } from "@/types/thread";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Sparkles, AlertTriangle, Check, X, HelpCircle } from "lucide-react";
+import { AlertTriangle, Check, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface StructureItem {
@@ -19,7 +18,6 @@ interface ThreadStructurePanelProps {
   activeTab: "structure" | "review";
   onTabChange: (tab: "structure" | "review") => void;
   onNavigateToPost: (index: number) => void;
-  onAiAction: (action: string) => void;
 }
 
 const STRUCTURE_ITEMS: Omit<StructureItem, "postIndex" | "status">[] = [
@@ -36,7 +34,6 @@ export function ThreadStructurePanel({
   activeTab,
   onTabChange,
   onNavigateToPost,
-  onAiAction,
 }: ThreadStructurePanelProps) {
   // Simple heuristic: map structure items to posts by index
   const structureWithPosts: StructureItem[] = STRUCTURE_ITEMS.map((item, i) => ({
@@ -161,27 +158,6 @@ export function ThreadStructurePanel({
                 </Card>
               ))
             )}
-          </div>
-        )}
-
-        {/* AI Suggestion card */}
-        {posts.length > 0 && !posts[posts.length - 1]?.content.toLowerCase().includes("follow") && (
-          <div className="m-4 mt-2 p-4 rounded-xl border border-primary/20 bg-primary/5 space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary fill-current animate-pulse" />
-              <span className="text-xs font-bold text-foreground">AI Suggestion</span>
-            </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Add a final post asking your audience how they are using these ideas — this drives engagement and signals algorithmic reach.
-            </p>
-            <Button
-              size="sm"
-              onClick={() => onAiAction("cta")}
-              className="h-7 text-[11px] font-bold bg-primary/15 text-primary hover:bg-primary/25 border border-primary/20 rounded-lg cursor-pointer"
-              variant="ghost"
-            >
-              Generate CTA
-            </Button>
           </div>
         )}
 

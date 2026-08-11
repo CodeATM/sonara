@@ -31,7 +31,7 @@ export function ProjectWorkspace({ project, regenerate }: ProjectWorkspaceProps)
   const Renderer = PROJECT_RENDERERS[project.type] || CustomProject;
 
   return (
-    <div className="w-full h-full min-h-screen bg-background text-foreground font-sans">
+    <div className="w-full h-[calc(100vh-4rem)] bg-background text-foreground font-sans">
       <Renderer project={project} regenerate={regenerate} />
     </div>
   );

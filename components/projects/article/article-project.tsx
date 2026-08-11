@@ -113,7 +113,7 @@ export function ArticleProject({
   }
 
   return (
-    <div className="w-full min-h-screen relative flex flex-col">
+    <div className="w-full h-full relative flex flex-col">
       {step === "config" && (
         <ArticleGenerationConfig
           project={project}
@@ -143,6 +143,7 @@ export function ArticleProject({
           collection={collection}
           tweets={tweets}
           article={currentArticle}
+          draft={draft}
           onDraftChange={setDraft}
           focusMode={focusMode}
           onFocusModeChange={setFocusMode}

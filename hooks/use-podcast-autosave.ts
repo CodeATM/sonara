@@ -62,16 +62,16 @@ export function usePodcastAutosave({
   const controllerRef = React.useRef<AutosaveController | null>(null);
 
   React.useEffect(() => {
-    const controller = createAutosaveController<PodcastScript>({
+    const controller = createAutosaveController<PodcastScript, number>({
       debounceMs,
-      getDocumentVersion: () => scriptRef.current?.documentVersion ?? 1,
+      getRevision: () => scriptRef.current?.documentVersion ?? 1,
       getContent: () => getContentRef.current(),
-      save: async ({ documentVersion, content }) => {
-        const saved = await savePodcastScript(projectId, { documentVersion, content });
+      save: async ({ revision, content }) => {
+        const saved = await savePodcastScript(projectId, { documentVersion: revision, content });
         // Adopt the returned row (new documentVersion + canonical content) so
         // the next save echoes the fresh version instead of a stale 409.
         queryClient.setQueryData(queryKeys.podcastScripts.detail(projectId), saved);
-        return { documentVersion: saved.documentVersion };
+        return { revision: saved.documentVersion };
       },
       onEvent: setState,
       onConflict: async () => {

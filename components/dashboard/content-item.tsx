@@ -4,6 +4,7 @@ import * as React from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { TweetItem } from "@/lib/mock-dashboard-data";
+import { TweetDetailDialog } from "@/components/dashboard/library/tweet-detail-dialog";
 
 export interface ContentItemProps {
   tweet: TweetItem;
@@ -18,8 +19,22 @@ export function ContentItem({ tweet }: ContentItemProps) {
     .slice(0, 2)
     .toUpperCase();
 
+  const [isDetailOpen, setIsDetailOpen] = React.useState(false);
+
+  const handleClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button") || target.closest("a") || target.closest("input")) {
+      return;
+    }
+    setIsDetailOpen(true);
+  };
+
   return (
-    <div className="group flex gap-4 rounded-xl border border-border/20 bg-card p-4 transition-all duration-200 hover:border-border/60 hover:bg-secondary/10">
+    <>
+    <div
+      onClick={handleClick}
+      className="group flex gap-4 rounded-xl border border-border/20 bg-card p-4 transition-all duration-200 hover:border-border/60 hover:bg-secondary/10 cursor-pointer"
+    >
       {/* User Avatar */}
       <Avatar className="h-10 w-10 shrink-0 border border-border/20">
         {tweet.avatarUrl && (
@@ -67,11 +82,18 @@ export function ContentItem({ tweet }: ContentItemProps) {
         </div>
 
         {/* Tweet content */}
-        <p className="text-sm text-muted-foreground leading-relaxed font-normal break-words pr-2">
+        <p className="text-sm text-muted-foreground leading-relaxed font-normal break-words pr-2 line-clamp-3">
           {tweet.content}
         </p>
 
       </div>
     </div>
+
+    <TweetDetailDialog
+      tweet={tweet}
+      open={isDetailOpen}
+      onOpenChange={setIsDetailOpen}
+    />
+    </>
   );
 }

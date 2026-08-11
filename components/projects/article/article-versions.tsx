@@ -14,6 +14,11 @@ export interface ArticleVersionsProps {
   projectId: string;
   /** The current draft row (for the "current" badge + save conflicts). */
   currentDocumentVersion?: number | null;
+  /** Live word count of the editor draft — overrides the stored snapshot on
+   *  the current version so it always reflects the latest save. */
+  currentWordCount?: number;
+  /** Live `updatedAt` of the current draft row — shown for the current version. */
+  currentUpdatedAt?: string;
   /** Load a version's draft into the editor (View / restore). */
   onViewVersion: (draft: ArticleDraft) => void;
   /** Persist a version's draft as the current draft. */
@@ -45,6 +50,8 @@ function formatDate(iso: string): string {
 export function ArticleVersions({
   projectId,
   currentDocumentVersion,
+  currentWordCount,
+  currentUpdatedAt,
   onViewVersion,
   onSaveAsCurrent,
   onRegenerate,
@@ -98,6 +105,8 @@ export function ArticleVersions({
             key={version.id}
             version={version}
             currentDocumentVersion={currentDocumentVersion}
+            currentWordCount={currentWordCount}
+            currentUpdatedAt={currentUpdatedAt}
             onView={onViewVersion}
             onSaveAsCurrent={onSaveAsCurrent}
           />
@@ -110,15 +119,23 @@ export function ArticleVersions({
 function VersionCard({
   version,
   currentDocumentVersion,
+  currentWordCount,
+  currentUpdatedAt,
   onView,
   onSaveAsCurrent,
 }: {
   version: ArticleVersion;
   currentDocumentVersion?: number | null;
+  currentWordCount?: number;
+  currentUpdatedAt?: string;
   onView: (draft: ArticleDraft) => void;
   onSaveAsCurrent: (draft: ArticleDraft) => void;
 }) {
   const canRestore = !version.isCurrent && Boolean(version.result);
+  // The current version mirrors the live draft so word count + save time stay
+  // accurate immediately after saving new content.
+  const wordCount = version.isCurrent && currentWordCount != null ? currentWordCount : version.wordCount;
+  const savedAt = version.isCurrent && currentUpdatedAt ? currentUpdatedAt : version.createdAt;
 
   return (
     <div
@@ -147,7 +164,7 @@ function VersionCard({
             </p>
             <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              {formatDate(version.createdAt)}
+              {formatDate(savedAt)}
             </p>
           </div>
         </div>
@@ -169,7 +186,7 @@ function VersionCard({
       <div className="flex items-center gap-3 mt-2.5 text-[10px] font-semibold text-muted-foreground">
         <span className="flex items-center gap-1">
           <FileText className="h-3 w-3" />
-          {version.wordCount.toLocaleString()} words
+          {wordCount.toLocaleString()} words
         </span>
         {version.isCurrent && currentDocumentVersion != null && (
           <span className="flex items-center gap-1">

@@ -44,12 +44,14 @@ export function CollectionCard({ collection }: CollectionCardProps) {
   const [renameValue, setRenameValue] = useState(collection.name);
   const [descValue, setDescValue] = useState(collection.description || "");
 
+  const apiId = collection.publicId ?? collection.id;
+
   const handleRenameSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!renameValue.trim()) return;
     updateCollectionMutation.mutate(
       {
-        id: collection.id,
+        id: apiId,
         payload: {
           name: renameValue.trim(),
           description: descValue.trim() || null,
@@ -64,7 +66,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
   const handleArchiveToggle = () => {
     const nextStatus = collection.status === "archived" ? "planning" : "archived";
     updateCollectionMutation.mutate(
-      { id: collection.id, payload: { status: nextStatus } },
+      { id: apiId, payload: { status: nextStatus } },
       {
         onSuccess: () =>
           toast.info(nextStatus === "archived" ? "Collection archived" : "Collection restored"),
@@ -77,12 +79,12 @@ export function CollectionCard({ collection }: CollectionCardProps) {
     e.stopPropagation();
     toast.info("Starting podcast generation...");
     updateCollectionMutation.mutate(
-      { id: collection.id, payload: { status: "generating" } },
+      { id: apiId, payload: { status: "generating" } },
       {
         onSuccess: () => {
           setTimeout(() => {
             updateCollectionMutation.mutate(
-              { id: collection.id, payload: { status: "ready" } },
+              { id: apiId, payload: { status: "ready" } },
               { onSuccess: () => toast.success("Podcast generated") }
             );
           }, 3000);
@@ -111,7 +113,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
       description: "This curation workspace will be permanently removed. Underlying tweets stay in your library.",
       action: {
         label: "Delete",
-        onClick: () => deleteCollectionMutation.mutate(collection.id),
+        onClick: () => deleteCollectionMutation.mutate(apiId),
       },
       cancel: {
         label: "Cancel",

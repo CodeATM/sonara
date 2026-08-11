@@ -33,8 +33,9 @@ const DEFAULT_DEBOUNCE_MS = 1500;
  * Debounced autosave for the article editor. All saves (autosave AND manual
  * save) flow through this single path against `PATCH /api/projects/:id/article`.
  *
- * Optimistic concurrency: the controller echoes the cache's `documentVersion`;
- * a 409 `ARTICLE_VERSION_CONFLICT` emits `conflict`, the hook invalidates the
+ * Optimistic concurrency: the controller echoes the cache's `updatedAt` (edits
+ * never bump `documentVersion` — only regeneration does); a 409
+ * `ARTICLE_VERSION_CONFLICT` emits `conflict`, the hook invalidates the
  * article query (refetch), and the caller reloads the editor content.
  */
 export function useArticleAutosave({
@@ -61,14 +62,14 @@ export function useArticleAutosave({
   React.useEffect(() => {
     const controller = createAutosaveController<ArticleDraft>({
       debounceMs,
-      getDocumentVersion: () => articleRef.current?.documentVersion ?? 1,
+      getRevision: () => articleRef.current?.updatedAt ?? new Date().toISOString(),
       getContent: () => getContentRef.current(),
-      save: async ({ documentVersion, content }) => {
-        const saved = await saveArticle(projectId, { documentVersion, content });
-        // Adopt the returned row (new documentVersion + canonical content) so
-        // the next save echoes the fresh version instead of a stale 409.
+      save: async ({ revision, content }) => {
+        const saved = await saveArticle(projectId, { updatedAt: revision, content });
+        // Adopt the returned row (fresh updatedAt + canonical content) so
+        // the next save echoes the fresh revision instead of a stale 409.
         queryClient.setQueryData(queryKeys.articles.detail(projectId), saved);
-        return { documentVersion: saved.documentVersion };
+        return { revision: saved.updatedAt };
       },
       onEvent: setState,
       onConflict: async () => {
@@ -80,7 +81,12 @@ export function useArticleAutosave({
     });
 
     controllerRef.current = controller;
-    return () => controller.dispose();
+    return () => {
+      // Flush pending edits before tearing the controller down (e.g. toggling
+      // to preview unmounts the editor). The in-flight save survives dispose.
+      controller.flush();
+      controller.dispose();
+    };
   }, [projectId, debounceMs, queryClient]);
 
   const markDirty = React.useCallback(() => {

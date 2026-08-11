@@ -8,7 +8,6 @@ import {
   Underline,
   Strikethrough,
   Link as LinkIcon,
-  Sparkles,
   Undo2,
   Redo2,
   List,
@@ -41,10 +40,10 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { FONT_FAMILY_OPTIONS, fontFamilyLabel } from "@/lib/editor/fonts";
 
 export interface ArticleEditorToolbarProps {
   editor: Editor | null;
-  onOpenAiTools: () => void;
 }
 
 const FONT_SIZES = [
@@ -107,7 +106,7 @@ function ToolBtn({
   );
 }
 
-export function ArticleEditorToolbar({ editor, onOpenAiTools }: ArticleEditorToolbarProps) {
+export function ArticleEditorToolbar({ editor }: ArticleEditorToolbarProps) {
   if (!editor) return null;
 
   const getHeadingLabel = () => {
@@ -130,6 +129,7 @@ export function ArticleEditorToolbar({ editor, onOpenAiTools }: ArticleEditorToo
   };
 
   const currentColor = editor.getAttributes("textStyle").color ?? "";
+  const currentFont = editor.getAttributes("textStyle").fontFamily ?? "";
 
   return (
     <div className="flex items-center gap-0.5 px-3 py-1.5 flex-wrap bg-card/10 select-none overflow-x-auto">
@@ -205,6 +205,39 @@ export function ArticleEditorToolbar({ editor, onOpenAiTools }: ArticleEditorToo
               }}
             >
               <span style={{ fontSize: value }}>{label}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* Font family dropdown */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            className="h-7 px-2 text-xs font-semibold rounded gap-1 text-foreground hover:bg-secondary/40 cursor-pointer shrink-0 focus-visible:ring-0"
+          >
+            <span className="max-w-20 truncate">{fontFamilyLabel(currentFont)}</span>
+            <ChevronDown className="h-3 w-3 opacity-40" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-48 font-sans max-h-80 overflow-y-auto">
+          {FONT_FAMILY_OPTIONS.map(({ label, value }) => (
+            <DropdownMenuItem
+              key={label}
+              className="text-xs gap-2"
+              style={{ fontFamily: value || undefined }}
+              onClick={() => {
+                if (value) {
+                  editor.chain().focus().setFontFamily(value).run();
+                } else {
+                  editor.chain().focus().unsetFontFamily().run();
+                }
+              }}
+            >
+              {label}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -324,20 +357,6 @@ export function ArticleEditorToolbar({ editor, onOpenAiTools }: ArticleEditorToo
       <ToolBtn onClick={addLink} active={editor.isActive("link")} title="Insert link">
         <LinkIcon className="h-3.5 w-3.5" />
       </ToolBtn>
-
-      {/* AI Tools — pushed right */}
-      <div className="ml-auto flex items-center">
-        <Button
-          variant="outline"
-          size="sm"
-          type="button"
-          onClick={onOpenAiTools}
-          className="h-7 font-semibold text-xs rounded-lg border-border/40 hover:bg-secondary/45 bg-transparent text-primary hover:text-primary gap-1.5 cursor-pointer shrink-0"
-        >
-          <Sparkles className="h-3.5 w-3.5 fill-current animate-pulse" />
-          AI Tools
-        </Button>
-      </div>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import type { PodcastScriptResource, PodcastQualityIssue } from "@/types/podcast
 import { useValidatePodcastScript, useRegeneratePodcastScript } from "@/hooks/use-podcast-script";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/services/query-factory";
-import { getGeneration } from "@/services/generations";
+import { pollGenerationUntilTerminal, GenerationTimeoutError } from "@/lib/generation-polling";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Loader2, ShieldAlert, ShieldCheck, Sparkles, AlertTriangle, Check } from "lucide-react";
@@ -41,27 +41,15 @@ function issueVariant(issue: PodcastQualityIssue): string {
  * `validationReport` (or a prompt to validate) and triggers the validate /
  * regenerate endpoints.
  */
-const POLL_INTERVAL_MS = 2000;
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 async function waitForGeneration(
   id: string,
   signal: AbortSignal,
   onProgress: (running: boolean) => void,
 ): Promise<void> {
-  while (true) {
-    if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-    const generation = await getGeneration(id);
-    if (generation.status === "completed") return;
-    if (generation.status === "failed" || generation.status === "cancelled") {
-      throw new Error(generation.errorMessage || `Generation ${generation.status}.`);
-    }
-    onProgress(true);
-    await sleep(POLL_INTERVAL_MS);
-  }
+  await pollGenerationUntilTerminal(id, {
+    signal,
+    onProgress: () => onProgress(true),
+  });
 }
 
 export function PodcastReviewPanel({ script, onValidated }: PodcastReviewPanelProps) {
@@ -69,6 +57,14 @@ export function PodcastReviewPanel({ script, onValidated }: PodcastReviewPanelPr
   const validateMutation = useValidatePodcastScript(script.projectId);
   const regenerateMutation = useRegeneratePodcastScript();
   const [regenerating, setRegenerating] = React.useState(false);
+  const [regenerateError, setRegenerateError] = React.useState<string | null>(null);
+  // When a regenerate poll times out the generation is STILL running
+  // server-side; keep the id so "Keep checking" re-attaches to the SAME run.
+  const [timeoutInfo, setTimeoutInfo] = React.useState<{
+    generationId: string;
+    message: string;
+  } | null>(null);
+  const abortRef = React.useRef<AbortController | null>(null);
   const onValidatedRef = React.useRef(onValidated);
   onValidatedRef.current = onValidated;
 
@@ -79,10 +75,35 @@ export function PodcastReviewPanel({ script, onValidated }: PodcastReviewPanelPr
     onValidatedRef.current?.();
   };
 
-  const handleRegenerate = async () => {
-    const abort = new AbortController();
+  const runRegeneratePoll = React.useCallback(async (generationId: string) => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       setRegenerating(true);
+      setRegenerateError(null);
+      await waitForGeneration(generationId, controller.signal, () => undefined);
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.podcastScripts.detail(script.projectId),
+      });
+      setTimeoutInfo(null);
+      onValidatedRef.current?.();
+    } catch (err) {
+      if ((err as { name?: string })?.name === "AbortError") return;
+      if (err instanceof GenerationTimeoutError) {
+        setTimeoutInfo({ generationId, message: err.message });
+        return;
+      }
+      setRegenerateError(err instanceof Error ? err.message : "Regeneration failed.");
+    } finally {
+      setRegenerating(false);
+    }
+  }, [queryClient, script.projectId]);
+
+  const handleRegenerate = async () => {
+    try {
+      setRegenerating(true);
+      setRegenerateError(null);
       const result = await regenerateMutation.mutateAsync({ projectId: script.projectId });
       // If a live/completed generation was reused, the row is already current.
       if (result.reused) {
@@ -92,20 +113,20 @@ export function PodcastReviewPanel({ script, onValidated }: PodcastReviewPanelPr
         onValidatedRef.current?.();
         return;
       }
-      // Otherwise poll until the worker materializes the new script over the row.
-      await waitForGeneration(
-        result.generation.id,
-        abort.signal,
-        () => undefined,
-      );
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.podcastScripts.detail(script.projectId),
-      });
-      onValidatedRef.current?.();
+      await runRegeneratePoll(result.generation.id);
     } finally {
-      abort.abort();
       setRegenerating(false);
     }
+  };
+
+  const handleKeepChecking = () => {
+    if (timeoutInfo) void runRegeneratePoll(timeoutInfo.generationId);
+  };
+
+  const handleCancelRegeneration = () => {
+    abortRef.current?.abort();
+    setTimeoutInfo(null);
+    setRegenerating(false);
   };
 
   const errorCount = report?.counts.error ?? 0;
@@ -250,6 +271,39 @@ export function PodcastReviewPanel({ script, onValidated }: PodcastReviewPanelPr
             <span className="break-words">
               {(regenerateMutation.error as Error).message || "Regeneration failed"}
             </span>
+          </div>
+        )}
+        {regenerateError && (
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-2.5 py-1.5">
+            <AlertTriangle className="h-3 w-3 shrink-0" />
+            <span className="break-words">{regenerateError}</span>
+          </div>
+        )}
+        {timeoutInfo && (
+          <div className="flex flex-col gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-2">
+            <p className="flex items-start gap-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
+              <span className="break-words">{timeoutInfo.message}</span>
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleKeepChecking}
+                className="h-8 flex-1 font-semibold text-[11px] border-border/40 text-foreground hover:bg-secondary/40 rounded-lg cursor-pointer"
+              >
+                <Loader2 className={cn("h-3.5 w-3.5", regenerating && "animate-spin")} />
+                Keep checking
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleCancelRegeneration}
+                className="h-8 font-semibold text-[11px] text-muted-foreground hover:text-foreground hover:bg-secondary/40 rounded-lg cursor-pointer"
+              >
+                Leave running
+              </Button>
+            </div>
           </div>
         )}
       </div>

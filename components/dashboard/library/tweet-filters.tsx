@@ -219,7 +219,7 @@ export function TweetFilters({ filters, setFilters }: TweetFiltersProps) {
                 <SelectContent>
                   <SelectItem value="all" className="text-xs">All Collections</SelectItem>
                   {collections.map((col) => (
-                    <SelectItem key={col.id} value={col.id} className="text-xs">
+                    <SelectItem key={col.id} value={col.publicId ?? col.id} className="text-xs">
                       {col.name}
                     </SelectItem>
                   ))}

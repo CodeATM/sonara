@@ -70,20 +70,30 @@ export function PodcastGenerationState({
   const onCompleteRef = React.useRef(onComplete);
   onCompleteRef.current = onComplete;
 
-  const { progress, script, start } = usePodcastGeneration({
+  const { progress, script, start, resume } = usePodcastGeneration({
     projectId: project.publicId,
     collectionId: collection?.publicId ?? project.collectionId,
     tweetIds: tweets.map((t) => t.publicId),
     config,
   });
 
-  // Kick off generation once on mount.
+  // Kick off generation on mount. `start`'s identity is NOT stable (it closes
+  // over `config`/`tweetIds` recreated each render), so depend on nothing and
+  // call through a ref. One-shot via `startedRef`, which the cleanup resets:
+  // under React 18 StrictMode the dev-only mount → cleanup → remount sequence
+  // then starts a SECOND, un-aborted poll. That second call is safe — the
+  // server's input-fingerprint dedup reuses the same generation.
+  const startRef = React.useRef(start);
+  startRef.current = start;
   const startedRef = React.useRef(false);
   React.useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    void start();
-  }, [start]);
+    void startRef.current();
+    return () => {
+      startedRef.current = false;
+    };
+  }, []);
 
   // Surface the materialized script to the parent exactly once.
   const completedRef = React.useRef(false);
@@ -98,6 +108,7 @@ export function PodcastGenerationState({
   }, [progress.phase, script]);
 
   const steps = React.useMemo(() => stepsForPhase(progress.phase), [progress.phase]);
+  const isTimeout = progress.phase === "timeout";
   const isFailed = progress.phase === "failed";
 
   return (
@@ -111,12 +122,14 @@ export function PodcastGenerationState({
             <div className="space-y-1">
               <span className="text-[10px] font-bold tracking-widest text-primary uppercase">Sonara AI Pipeline</span>
               <h2 className="text-xl font-bold text-foreground">
-                {isFailed ? "Generation Failed" : "Structuring Episode"}
+                {isFailed ? "Generation Failed" : isTimeout ? "Still Generating" : "Structuring Episode"}
               </h2>
               <p className="text-xs text-muted-foreground max-w-xs mt-1">
                 {isFailed
                   ? "We couldn't finish the episode script. Please try again."
-                  : "Running the two-pass pipeline: episode planning, then writing host dialogue from the plan."}
+                  : isTimeout
+                    ? "The episode is still being written in the background — this screen just lost the live connection. Keep checking, or leave and return later."
+                    : "Running the two-pass pipeline: episode planning, then writing host dialogue from the plan."}
               </p>
             </div>
           </div>
@@ -171,6 +184,23 @@ export function PodcastGenerationState({
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Try Again
+              </Button>
+            </div>
+          )}
+
+          {isTimeout && progress.error && (
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2 max-w-full">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span className="break-words">{progress.error}</span>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => void resume()}
+                className="h-9 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Keep Checking
               </Button>
             </div>
           )}

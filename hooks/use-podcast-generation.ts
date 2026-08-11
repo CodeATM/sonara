@@ -3,8 +3,11 @@
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/services/query-factory";
-import { getGeneration, requestGeneration } from "@/services/generations";
-import type { Generation } from "@/types/articles";
+import { requestGeneration } from "@/services/generations";
+import {
+  pollGenerationUntilTerminal,
+  GenerationTimeoutError,
+} from "@/lib/generation-polling";
 import type { PodcastScriptPlan, PodcastScriptResource } from "@/types/podcast-scripts";
 import { PODCAST_PLAN_PROMPT_VERSION, PODCAST_SCRIPT_PROMPT_VERSION } from "@/types/podcast-scripts";
 import type { PodcastConfig } from "@/types/podcast-scripts";
@@ -15,13 +18,16 @@ export type PodcastGenerationPhase =
   | "planning-done"
   | "scripting"
   | "done"
-  | "failed";
+  | "failed"
+  | "timeout";
 
 export interface PodcastGenerationProgress {
   phase: PodcastGenerationPhase;
   /** 0..1 overall progress across the two AI calls. */
   progress: number;
   error?: string;
+  /** When `phase === "timeout"`, the still-running generation we lost track of. */
+  pendingGenerationId?: string;
 }
 
 export interface UsePodcastGenerationOptions {
@@ -36,32 +42,13 @@ export interface UsePodcastGenerationResult {
   progress: PodcastGenerationProgress;
   script: PodcastScriptResource | null;
   start: () => Promise<void>;
+  /**
+   * Re-attaches to the still-running generation after a `timeout` phase. Safe
+   * to call repeatedly — the server dedupes by input fingerprint, so this
+   * never spawns a duplicate run.
+   */
+  resume: () => Promise<void>;
   reset: () => void;
-}
-
-const POLL_INTERVAL_MS = 2000;
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function pollGeneration(
-  id: string,
-  onProgress: (progress: number) => void,
-  signal: AbortSignal,
-): Promise<Generation["result"]> {
-  while (true) {
-    if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-    const generation = await getGeneration(id);
-    if (generation.status === "completed") {
-      return generation.result;
-    }
-    if (generation.status === "failed" || generation.status === "cancelled") {
-      throw new Error(generation.errorMessage || `Generation ${generation.status}.`);
-    }
-    onProgress(generation.status === "processing" ? 0.6 : 0.2);
-    await sleep(POLL_INTERVAL_MS);
-  }
 }
 
 /**
@@ -85,6 +72,27 @@ export function usePodcastGeneration({
     progress: 0,
   });
   const [script, setScript] = React.useState<PodcastScriptResource | null>(null);
+  // Which step timed out, so `resume` can re-attach to the right generation.
+  const pendingRef = React.useRef<{
+    id: string;
+    step: "planning" | "scripting";
+    plan?: PodcastScriptPlan | null;
+  } | null>(null);
+
+  const setFailed = React.useCallback((message: string) => {
+    pendingRef.current = null;
+    setProgress({ phase: "failed", progress: 0, error: message });
+  }, []);
+
+  const setTimedOut = React.useCallback((err: GenerationTimeoutError, progressValue: number) => {
+    pendingRef.current = { id: err.generationId, step: pendingRef.current?.step ?? "planning" };
+    setProgress({
+      phase: "timeout",
+      progress: progressValue,
+      error: err.message,
+      pendingGenerationId: err.generationId,
+    });
+  }, []);
 
   const start = React.useCallback(async () => {
     abortRef.current?.abort();
@@ -101,11 +109,20 @@ export function usePodcastGeneration({
         promptVersion: PODCAST_PLAN_PROMPT_VERSION,
         input: { podcastConfig: config, tweetIds, brief },
       });
-      const plan = (await pollGeneration(
+      pendingRef.current = { id: planReq.generation.id, step: "planning" };
+      const planGeneration = await pollGenerationUntilTerminal(
         planReq.generation.id,
-        (p) => setProgress({ phase: "planning", progress: 0.05 + p * 0.35 }),
-        controller.signal,
-      )) as unknown as PodcastScriptPlan | null;
+        {
+          signal: controller.signal,
+          onProgress: (g) =>
+            setProgress({
+              phase: "planning",
+              progress: 0.05 + (g.status === "processing" ? 0.6 : 0.2) * 0.35,
+            }),
+        },
+      );
+      const plan = planGeneration.result as unknown as PodcastScriptPlan | null;
+      pendingRef.current = { id: planReq.generation.id, step: "scripting", plan };
       setProgress({ phase: "planning-done", progress: 0.45 });
 
       // 2. Script call — grounded on the plan + the same config.
@@ -116,10 +133,17 @@ export function usePodcastGeneration({
         promptVersion: PODCAST_SCRIPT_PROMPT_VERSION,
         input: { podcastConfig: config, podcastPlan: plan ?? undefined, tweetIds, brief },
       });
-      await pollGeneration(
+      pendingRef.current = { id: scriptReq.generation.id, step: "scripting", plan };
+      await pollGenerationUntilTerminal(
         scriptReq.generation.id,
-        (p) => setProgress({ phase: "scripting", progress: 0.5 + p * 0.4 }),
-        controller.signal,
+        {
+          signal: controller.signal,
+          onProgress: (g) =>
+            setProgress({
+              phase: "scripting",
+              progress: 0.5 + (g.status === "processing" ? 0.6 : 0.2) * 0.4,
+            }),
+        },
       );
       setProgress({ phase: "scripting", progress: 0.95 });
 
@@ -132,19 +156,92 @@ export function usePodcastGeneration({
       });
       setScript(refetched as PodcastScriptResource | null);
       setProgress({ phase: "done", progress: 1 });
+      pendingRef.current = null;
+    } catch (err) {
+      controller.abort();
+      if ((err as { name?: string })?.name === "AbortError") return;
+      if (err instanceof GenerationTimeoutError) {
+        setTimedOut(err, 0.2);
+        return;
+      }
+      setFailed(err instanceof Error ? err.message : "Podcast generation failed.");
+    }
+  }, [projectId, collectionId, tweetIds, config, brief, queryClient, setFailed, setTimedOut]);
+
+  const resume = React.useCallback(async () => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      if (pending.step === "planning") {
+        setProgress({ phase: "planning", progress: 0.05 });
+        const planGeneration = await pollGenerationUntilTerminal(pending.id, {
+          signal: controller.signal,
+          onProgress: (g) =>
+            setProgress({
+              phase: "planning",
+              progress: 0.05 + (g.status === "processing" ? 0.6 : 0.2) * 0.35,
+            }),
+        });
+        const plan = planGeneration.result as unknown as PodcastScriptPlan | null;
+        pendingRef.current = { id: pending.id, step: "scripting", plan };
+        setProgress({ phase: "planning-done", progress: 0.45 });
+
+        const scriptReq = await requestGeneration({
+          type: "podcast",
+          projectId,
+          collectionId,
+          promptVersion: PODCAST_SCRIPT_PROMPT_VERSION,
+          input: { podcastConfig: config, podcastPlan: plan ?? undefined, tweetIds, brief },
+        });
+        pendingRef.current = { id: scriptReq.generation.id, step: "scripting", plan };
+        await pollGenerationUntilTerminal(scriptReq.generation.id, {
+          signal: controller.signal,
+          onProgress: (g) =>
+            setProgress({
+              phase: "scripting",
+              progress: 0.5 + (g.status === "processing" ? 0.6 : 0.2) * 0.4,
+            }),
+        });
+      } else {
+        setProgress({ phase: "scripting", progress: 0.5 });
+        await pollGenerationUntilTerminal(pending.id, {
+          signal: controller.signal,
+          onProgress: (g) =>
+            setProgress({
+              phase: "scripting",
+              progress: 0.5 + (g.status === "processing" ? 0.6 : 0.2) * 0.4,
+            }),
+        });
+      }
+
+      setProgress({ phase: "scripting", progress: 0.95 });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.podcastScripts.detail(projectId),
+      });
+      const refetched = await queryClient.fetchQuery({
+        queryKey: queryKeys.podcastScripts.detail(projectId),
+      });
+      setScript(refetched as PodcastScriptResource | null);
+      setProgress({ phase: "done", progress: 1 });
+      pendingRef.current = null;
     } catch (err) {
       if ((err as { name?: string })?.name === "AbortError") return;
-      setProgress({
-        phase: "failed",
-        progress: 0,
-        error: err instanceof Error ? err.message : "Podcast generation failed.",
-      });
+      if (err instanceof GenerationTimeoutError) {
+        setTimedOut(err, pending.step === "planning" ? 0.2 : 0.5);
+        return;
+      }
+      setFailed(err instanceof Error ? err.message : "Podcast generation failed.");
     }
-  }, [projectId, collectionId, tweetIds, config, brief, queryClient]);
+  }, [projectId, collectionId, tweetIds, config, brief, queryClient, setFailed, setTimedOut]);
 
   const reset = React.useCallback(() => {
     abortRef.current?.abort();
     setScript(null);
+    pendingRef.current = null;
     setProgress({ phase: "idle", progress: 0 });
   }, []);
 
@@ -152,5 +249,5 @@ export function usePodcastGeneration({
     return () => abortRef.current?.abort();
   }, []);
 
-  return { progress, script, start, reset };
+  return { progress, script, start, resume, reset };
 }
