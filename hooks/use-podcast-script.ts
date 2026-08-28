@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/services/query-factory";
 import {
   getPodcastScript,
+  getPodcastStudioScript,
+  listPodcastScriptVersions,
   regeneratePodcastScript,
   savePodcastScript,
   validatePodcastScript,
@@ -13,6 +15,11 @@ import type {
   PodcastScript,
   PodcastScriptResource,
 } from "@/types/podcast-scripts";
+import type {
+  PodcastStudioRegenerationScope,
+  PodcastStudioResource,
+  PodcastStudioVersionsResult,
+} from "@/types/podcast-studio";
 
 /**
  * Podcast Script queries + mutations.
@@ -33,6 +40,26 @@ export function usePodcastScript(projectId: string | undefined) {
     placeholderData: (previous) => previous,
   });
 }
+
+/**
+ * Studio (v2) projection of the project's script row. Same cache key as
+ * `usePodcastScript` — the two never mount for the same row concurrently
+ * (dispatch chooses the flow). Read through this when the canonical content
+ * is a v2 `PodcastStudioScript`.
+ */
+export function usePodcastStudioScript(projectId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.podcastScripts.detail(projectId ?? ""),
+    queryFn: () => {
+      if (!projectId) throw new Error("Missing project id");
+      return getPodcastStudioScript(projectId);
+    },
+    enabled: Boolean(projectId),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export type { PodcastStudioResource };
 
 export interface SavePodcastScriptMutationInput {
   projectId: string;
@@ -71,14 +98,31 @@ export function useValidatePodcastScript(projectId: string | undefined) {
 export interface RegeneratePodcastScriptMutationInput {
   projectId: string;
   brief?: string;
+  /** Targeted regeneration scope — only honored for `podcast.script.v2` rows. */
+  scope?: PodcastStudioRegenerationScope;
 }
 
 /** Re-enqueues a script call through the backend (never client-side). */
 export function useRegeneratePodcastScript() {
   return useMutation({
-    mutationFn: ({ projectId, brief }: RegeneratePodcastScriptMutationInput) =>
-      regeneratePodcastScript(projectId, brief),
+    mutationFn: ({ projectId, brief, scope }: RegeneratePodcastScriptMutationInput) =>
+      regeneratePodcastScript({ projectId, brief, scope }),
   });
 }
+
+/** Version history — every completed `podcast.script.v2` run, newest first. */
+export function usePodcastScriptVersions(projectId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.podcastScripts.versions(projectId ?? ""),
+    queryFn: () => {
+      if (!projectId) throw new Error("Missing project id");
+      return listPodcastScriptVersions(projectId);
+    },
+    enabled: Boolean(projectId),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export type { PodcastStudioVersionsResult };
 
 export type { PodcastScriptResource, PodcastQualityReport };

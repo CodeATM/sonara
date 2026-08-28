@@ -421,6 +421,33 @@
   66%       { transform: translate(-48%, -52%) scale(0.97); opacity: 0.5; }
 }
 
+@keyframes lp-gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50%       { background-position: 100% 50%; }
+}
+
+@keyframes lp-pulse-ring {
+  0%   { transform: scale(0.85); opacity: 0; }
+  40%  { opacity: 0.2; }
+  100% { transform: scale(1.4);  opacity: 0; }
+}
+
+@keyframes lp-particle {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0); }
+  20%  { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--tx) * 2), calc(var(--ty) * 2)) scale(0); }
+}
+
+@keyframes lp-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+@keyframes lp-count-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 /* Scroll-reveal — sections start invisible, JS adds .lp-visible */
 .lp-reveal {
   opacity: 0;
@@ -457,6 +484,52 @@
 }
 .lp-feature-card:hover {
   transform: translateY(-2px);
+}
+
+/* Animated gradient background for hero */
+.lp-gradient-bg {
+  background: linear-gradient(
+    -45deg,
+    rgba(139, 92, 246, 0.08),
+    rgba(124, 58, 237, 0.05),
+    rgba(167, 139, 250, 0.08),
+    rgba(139, 92, 246, 0.03)
+  );
+  background-size: 400% 400%;
+  animation: lp-gradient-shift 15s ease infinite;
+}
+
+/* Pricing toggle pill */
+.lp-pricing-toggle {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Marquee container */
+.lp-marquee-track {
+  animation: lp-marquee 30s linear infinite;
+}
+.lp-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal,
+  .lp-hero-badge,
+  .lp-hero-h1,
+  .lp-hero-sub,
+  .lp-hero-cta,
+  .lp-hero-card,
+  .lp-marquee-track,
+  .lp-gradient-bg {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .lp-feature-card:hover {
+    transform: none;
+  }
 }
 
 /* ─── Article body (editor + preview share this so formatting is identical) ── */

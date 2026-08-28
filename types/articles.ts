@@ -8,6 +8,7 @@
  * representation.
  */
 import type { PodcastScript, PodcastScriptPlan } from "./podcast-scripts";
+import type { NewsletterDraft, NewsletterPlan } from "./newsletter";
 
 
 // ── Canonical article document ───────────────────────────────────────────
@@ -228,7 +229,7 @@ export interface Generation {
   model: string | null;
   promptVersion: string;
   inputHash: string;
-  result: EditorialPlan | ArticleDraft | PodcastScriptPlan | PodcastScript | null;
+  result: EditorialPlan | ArticleDraft | PodcastScriptPlan | PodcastScript | NewsletterPlan | NewsletterDraft | null;
   errorCode: string | null;
   errorMessage: string | null;
   createdAt: string;
@@ -237,7 +238,7 @@ export interface Generation {
 
 /** Payload for `POST /api/generations` (planning or artifact call). */
 export interface RequestGenerationPayload {
-  type: "article" | "podcast";
+  type: "article" | "podcast" | "newsletter";
   projectId: string;
   collectionId: string;
   promptVersion: string;
@@ -250,6 +251,8 @@ export interface RequestGenerationPayload {
     editorialPlan?: EditorialPlan;
     podcastConfig?: unknown;
     podcastPlan?: unknown;
+    newsletterConfig?: unknown;
+    newsletterPlan?: unknown;
   };
 }
 

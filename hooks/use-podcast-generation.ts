@@ -4,6 +4,7 @@ import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/services/query-factory";
 import { requestGeneration } from "@/services/generations";
+import { materializePodcastScript } from "@/services/podcast-scripts";
 import {
   pollGenerationUntilTerminal,
   GenerationTimeoutError,
@@ -94,6 +95,41 @@ export function usePodcastGeneration({
     });
   }, []);
 
+  /**
+   * The worker's `onCompleted` hook materializes the podcast_scripts row AFTER
+   * marking the generation as `completed`. A single fetch right after polling
+   * finishes can race and miss it. This helper retries a few times with short
+   * delays so the row has time to appear. If retries are exhausted (orphaned
+   * generation from before the table existed), it calls the materialize
+   * endpoint to re-run the completion hook server-side.
+   */
+  const fetchScriptWithRetry = React.useCallback(
+    async (maxAttempts = 5, delayMs = 500): Promise<PodcastScriptResource | null> => {
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.podcastScripts.detail(projectId),
+        });
+        const refetched = await queryClient.fetchQuery({
+          queryKey: queryKeys.podcastScripts.detail(projectId),
+        });
+        if (refetched) return refetched as PodcastScriptResource;
+        if (attempt < maxAttempts - 1) {
+          await new Promise((r) => setTimeout(r, delayMs));
+        }
+      }
+      try {
+        const materialized = await materializePodcastScript(projectId);
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.podcastScripts.detail(projectId),
+        });
+        return materialized;
+      } catch {
+        return null;
+      }
+    },
+    [projectId, queryClient],
+  );
+
   const start = React.useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -147,14 +183,9 @@ export function usePodcastGeneration({
       );
       setProgress({ phase: "scripting", progress: 0.95 });
 
-      // 3. Worker hook materialized the row — refetch it.
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.podcastScripts.detail(projectId),
-      });
-      const refetched = await queryClient.fetchQuery({
-        queryKey: queryKeys.podcastScripts.detail(projectId),
-      });
-      setScript(refetched as PodcastScriptResource | null);
+      // 3. Worker hook materialized the row — refetch with retries.
+      const scriptResult = await fetchScriptWithRetry();
+      setScript(scriptResult);
       setProgress({ phase: "done", progress: 1 });
       pendingRef.current = null;
     } catch (err) {
@@ -166,7 +197,7 @@ export function usePodcastGeneration({
       }
       setFailed(err instanceof Error ? err.message : "Podcast generation failed.");
     }
-  }, [projectId, collectionId, tweetIds, config, brief, queryClient, setFailed, setTimedOut]);
+  }, [projectId, collectionId, tweetIds, config, brief, queryClient, setFailed, setTimedOut, fetchScriptWithRetry]);
 
   const resume = React.useCallback(async () => {
     const pending = pendingRef.current;
@@ -219,13 +250,8 @@ export function usePodcastGeneration({
       }
 
       setProgress({ phase: "scripting", progress: 0.95 });
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.podcastScripts.detail(projectId),
-      });
-      const refetched = await queryClient.fetchQuery({
-        queryKey: queryKeys.podcastScripts.detail(projectId),
-      });
-      setScript(refetched as PodcastScriptResource | null);
+      const scriptResult = await fetchScriptWithRetry();
+      setScript(scriptResult);
       setProgress({ phase: "done", progress: 1 });
       pendingRef.current = null;
     } catch (err) {
@@ -236,7 +262,7 @@ export function usePodcastGeneration({
       }
       setFailed(err instanceof Error ? err.message : "Podcast generation failed.");
     }
-  }, [projectId, collectionId, tweetIds, config, brief, queryClient, setFailed, setTimedOut]);
+  }, [projectId, collectionId, tweetIds, config, brief, queryClient, setFailed, setTimedOut, fetchScriptWithRetry]);
 
   const reset = React.useCallback(() => {
     abortRef.current?.abort();

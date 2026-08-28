@@ -52,6 +52,11 @@ export const queryKeys = {
   podcastScripts: {
     all: () => [...queryKeys.all, "podcast-scripts"] as const,
     detail: (projectId: string) => [...queryKeys.podcastScripts.all(), "detail", projectId] as const,
+    versions: (projectId: string) => [...queryKeys.podcastScripts.all(), "versions", projectId] as const,
+  },
+  newsletters: {
+    all: () => [...queryKeys.all, "newsletters"] as const,
+    detail: (projectId: string) => [...queryKeys.newsletters.all(), "detail", projectId] as const,
   },
   generations: {
     all: () => [...queryKeys.all, "generations"] as const,

@@ -9,15 +9,56 @@ import { PodcastGenerationConfig } from "./podcast-generation-config";
 import { PodcastGenerationState } from "./podcast-generation-state";
 import { PodcastScriptEditor } from "./podcast-script-editor";
 import { PodcastPreview } from "./podcast-preview";
+import { PodcastStudio } from "../podcast-studio/podcast-studio";
 
 export type PodcastStep = "config" | "generating" | "editor" | "preview";
 
+/**
+ * Podcast Project dispatch — by script version.
+ *
+ *   - no script yet      → v2 Studio (config-first)
+ *   - v2 script exists   → v2 Studio editor
+ *   - v1 script exists   → legacy v1 editor/config flow (untouched)
+ */
 export function PodcastProject({
   project,
   regenerate = false,
 }: {
   project: Project;
   regenerate?: boolean;
+}) {
+  const { data: scriptRow, isLoading: isScriptLoading } = usePodcastScript(project.publicId);
+
+  // Dispatch by version once the row is known:
+  //   no content   → v2 Studio (new = v2)
+  //   v2 content   → v2 Studio
+  //   v1 content   → legacy v1 flow (untouched)
+  const contentVersion = (scriptRow?.content as { version?: string } | null)?.version;
+  const isV2 = Boolean(!contentVersion || contentVersion === "v2");
+
+  if (isScriptLoading) {
+    return (
+      <div className="w-full min-h-[60vh] flex flex-col items-center justify-center gap-3">
+        <div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+        <span className="text-sm text-muted-foreground font-semibold">Loading project workspace...</span>
+      </div>
+    );
+  }
+
+  if (isV2) {
+    return <PodcastStudio project={project} />;
+  }
+
+  return <PodcastProjectV1 project={project} regenerate={regenerate} />;
+}
+
+/** The legacy v1 podcast flow (unchanged). */
+function PodcastProjectV1({
+  project,
+  regenerate,
+}: {
+  project: Project;
+  regenerate: boolean;
 }) {
   const [step, setStep] = React.useState<PodcastStep>("config");
   const [config, setConfig] = React.useState<PodcastConfig | null>(null);

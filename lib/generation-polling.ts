@@ -24,7 +24,7 @@ import type { Generation } from "@/types/articles";
 
 const DEFAULT_POLL_INTERVAL_MS = 2000;
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
-const DEFAULT_STALL_MS = 90 * 1000;
+const DEFAULT_STALL_MS = 5 * 60 * 1000; // 5 minutes — podcast generation can take several minutes
 
 export interface PollGenerationOptions {
   pollIntervalMs?: number;

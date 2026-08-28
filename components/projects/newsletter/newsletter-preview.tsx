@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { NewsletterDocument, NewsletterEditionMeta } from "@/types/newsletter";
+import type { NewsletterDraft, NewsletterResource } from "@/types/newsletter";
 import type { Project } from "@/types/projects";
 import { NewsletterEmailRenderer } from "./newsletter-email-renderer";
 import { Button } from "@/components/ui/button";
@@ -13,40 +13,45 @@ type ViewMode = "desktop" | "mobile";
 
 interface NewsletterPreviewProps {
   project: Project;
-  document: NewsletterDocument;
-  meta: NewsletterEditionMeta;
-  onBack: () => void;
+  /** The live draft (drives the preview; falls back to the row's content). */
+  draft: NewsletterDraft;
+  /** The current newsletter row — supplies the sender name + live metadata. */
+  newsletter?: NewsletterResource | null;
+  onBackToEditor: () => void;
 }
 
 export function NewsletterPreview({
   project,
-  document,
-  meta,
-  onBack,
+  draft,
+  newsletter,
+  onBackToEditor,
 }: NewsletterPreviewProps) {
   const [viewMode, setViewMode] = React.useState<ViewMode>("desktop");
+
+  const senderName = newsletter?.config?.senderName?.trim() || project.name;
+  const subjectLine = draft.subjectLine || newsletter?.subjectLine || "(No subject)";
+  const previewText = draft.previewText || "";
 
   // Render React Email → HTML string on the client
   const emailHtml = React.useMemo(() => {
     try {
       return renderToStaticMarkup(
         React.createElement(NewsletterEmailRenderer, {
-          document,
-          previewText: meta.previewText,
-          senderName: meta.senderName || project.name,
+          draft,
+          senderName,
         })
       );
     } catch {
       return "<p>Preview unavailable.</p>";
     }
-  }, [document, meta.previewText, meta.senderName, project.name]);
+  }, [draft, senderName]);
 
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col bg-background">
       {/* Header */}
       <div className="h-14 border-b border-border/40 flex items-center justify-between px-6 shrink-0 bg-background/95 backdrop-blur">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={onBack} className="gap-1.5 text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="sm" onClick={onBackToEditor} className="gap-1.5 text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />
             Back to editor
           </Button>
@@ -106,16 +111,16 @@ export function NewsletterPreview({
           <div className="bg-white border-b border-gray-100 px-5 py-3 space-y-1 shrink-0">
             <div className="flex items-baseline gap-2">
               <span className="text-[10px] font-bold text-gray-400 uppercase w-16 shrink-0">From</span>
-              <span className="text-xs text-gray-700 font-semibold">{meta.senderName || "Sonara"} &lt;{meta.senderEmail || "hello@example.com"}&gt;</span>
+              <span className="text-xs text-gray-700 font-semibold">{senderName}</span>
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-[10px] font-bold text-gray-400 uppercase w-16 shrink-0">Subject</span>
-              <span className="text-xs text-gray-900 font-bold truncate">{meta.subjectLine || "(No subject)"}</span>
+              <span className="text-xs text-gray-900 font-bold truncate">{subjectLine}</span>
             </div>
-            {meta.previewText && (
+            {previewText && (
               <div className="flex items-baseline gap-2">
                 <span className="text-[10px] font-bold text-gray-400 uppercase w-16 shrink-0">Preview</span>
-                <span className="text-xs text-gray-500 truncate">{meta.previewText}</span>
+                <span className="text-xs text-gray-500 truncate">{previewText}</span>
               </div>
             )}
           </div>

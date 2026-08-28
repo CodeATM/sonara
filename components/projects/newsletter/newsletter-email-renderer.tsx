@@ -1,11 +1,15 @@
 /**
  * NewsletterEmailRenderer
- * Newsletter JSON → React Email components → HTML string
+ * Canonical NewsletterDraft → React Email components → HTML string
  *
- * This is the single canonical renderer used for:
+ * The single canonical renderer used for:
  *   - In-app preview
  *   - Send test email
  *   - Actual email delivery
+ *
+ * Renders the canonical draft: the edition title as the masthead, then each
+ * section (heading + blocks). Block text is email-safe plain text (HTML tags
+ * stripped); `subjectLine`/`previewText` become the message metadata.
  */
 
 import * as React from "react";
@@ -17,47 +21,49 @@ import {
   Section,
   Text,
   Heading,
-  Img,
   Link,
-  Button,
   Hr,
 } from "@react-email/components";
-import type { NewsletterDocument, NewsletterBlock } from "@/types/newsletter";
+import type { ArticleBlock } from "@/types/articles";
+import type { NewsletterDraft, NewsletterSection } from "@/types/newsletter";
 
 interface NewsletterEmailRendererProps {
-  document: NewsletterDocument;
-  previewText?: string;
+  draft: NewsletterDraft;
   senderName?: string;
 }
 
-function renderBlock(block: NewsletterBlock): React.ReactNode {
-  switch (block.type) {
-    case "heading":
+function stripHtml(value?: string): string {
+  return (value ?? "").replace(/<[^>]+>/g, "").trim();
+}
+
+function renderBlock(block: ArticleBlock, key: string | number): React.ReactNode {
+  switch (block.kind) {
+    case "heading": {
+      const level = block.level && block.level >= 1 && block.level <= 4 ? block.level : 2;
       return (
         <Heading
-          key={block.id}
-          as={`h${block.level}`}
+          key={key}
+          as={`h${level}` as "h1" | "h2" | "h3" | "h4"}
           style={{
             fontFamily: "'Georgia', serif",
             color: "#111111",
             marginBottom: "12px",
-            marginTop: block.level === 1 ? "0" : "24px",
-            fontSize: block.level === 1 ? "28px" : block.level === 2 ? "22px" : "18px",
+            marginTop: level === 1 ? "0" : "24px",
+            fontSize: level === 1 ? "28px" : level === 2 ? "22px" : "18px",
             fontWeight: "700",
             lineHeight: "1.3",
-            textAlign: block.level === 1 ? "center" : "left",
+            textAlign: level === 1 ? "center" : "left",
           }}
         >
-          {block.content || (block.level === 1 ? "Newsletter Title" : "Section Heading")}
+          {stripHtml(block.text) || "Section Heading"}
         </Heading>
       );
+    }
 
     case "paragraph":
-      // Strip HTML tags for email-safe text
-      const plainText = block.content.replace(/<[^>]+>/g, "");
       return (
         <Text
-          key={block.id}
+          key={key}
           style={{
             fontFamily: "'Georgia', serif",
             fontSize: "16px",
@@ -66,43 +72,14 @@ function renderBlock(block: NewsletterBlock): React.ReactNode {
             marginBottom: "16px",
           }}
         >
-          {plainText || ""}
+          {stripHtml(block.text) || ""}
         </Text>
       );
-
-    case "image":
-      return block.src ? (
-        <Section key={block.id} style={{ marginBottom: "24px" }}>
-          <Img
-            src={block.src}
-            alt={block.alt}
-            width="600"
-            style={{
-              width: "100%",
-              borderRadius: "8px",
-              display: "block",
-            }}
-          />
-          {block.caption && (
-            <Text
-              style={{
-                fontSize: "12px",
-                color: "#888888",
-                textAlign: "center",
-                marginTop: "8px",
-                fontStyle: "italic",
-              }}
-            >
-              {block.caption}
-            </Text>
-          )}
-        </Section>
-      ) : null;
 
     case "quote":
       return (
         <Section
-          key={block.id}
+          key={key}
           style={{
             borderLeft: "4px solid #6366f1",
             paddingLeft: "20px",
@@ -119,27 +96,15 @@ function renderBlock(block: NewsletterBlock): React.ReactNode {
               margin: "0",
             }}
           >
-            &ldquo;{block.content}&rdquo;
+            &ldquo;{stripHtml(block.text)}&rdquo;
           </Text>
-          {block.attribution && (
-            <Text
-              style={{
-                fontSize: "13px",
-                color: "#888888",
-                marginTop: "8px",
-                fontWeight: "600",
-              }}
-            >
-              — {block.attribution}
-            </Text>
-          )}
         </Section>
       );
 
     case "list":
       return (
-        <Section key={block.id} style={{ marginBottom: "20px" }}>
-          {block.items.map((item, i) => (
+        <Section key={key} style={{ marginBottom: "20px" }}>
+          {(block.items ?? []).map((item, i) => (
             <Text
               key={i}
               style={{
@@ -151,17 +116,42 @@ function renderBlock(block: NewsletterBlock): React.ReactNode {
                 paddingLeft: "16px",
               }}
             >
-              {block.ordered ? `${i + 1}. ` : "• "}
-              {item}
+              {`• ${stripHtml(item)}`}
             </Text>
           ))}
+        </Section>
+      );
+
+    case "code":
+      return (
+        <Section
+          key={key}
+          style={{
+            backgroundColor: "#0f172a",
+            borderRadius: "8px",
+            padding: "16px 20px",
+            marginBottom: "20px",
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: "'Menlo', 'Courier New', monospace",
+              fontSize: "13px",
+              lineHeight: "1.6",
+              color: "#e2e8f0",
+              margin: "0",
+              whiteSpace: "pre-wrap",
+            }}
+          >
+            {stripHtml(block.text)}
+          </Text>
         </Section>
       );
 
     case "divider":
       return (
         <Hr
-          key={block.id}
+          key={key}
           style={{
             borderColor: "#e5e7eb",
             borderTopWidth: "1px",
@@ -170,42 +160,10 @@ function renderBlock(block: NewsletterBlock): React.ReactNode {
         />
       );
 
-    case "cta":
-      return (
-        <Section key={block.id} style={{ textAlign: "center", marginBottom: "32px" }}>
-          {block.description && (
-            <Text
-              style={{
-                fontSize: "15px",
-                color: "#666666",
-                marginBottom: "16px",
-              }}
-            >
-              {block.description}
-            </Text>
-          )}
-          <Button
-            href={block.href}
-            style={{
-              backgroundColor: "#6366f1",
-              color: "#ffffff",
-              padding: "12px 28px",
-              borderRadius: "6px",
-              fontWeight: "700",
-              fontSize: "15px",
-              textDecoration: "none",
-              display: "inline-block",
-            }}
-          >
-            {block.label}
-          </Button>
-        </Section>
-      );
-
     case "callout":
       return (
         <Section
-          key={block.id}
+          key={key}
           style={{
             backgroundColor: "#f0f0ff",
             borderRadius: "8px",
@@ -221,71 +179,7 @@ function renderBlock(block: NewsletterBlock): React.ReactNode {
               margin: "0",
             }}
           >
-            {block.emoji && `${block.emoji} `}{block.content}
-          </Text>
-        </Section>
-      );
-
-    case "source_reference":
-      return (
-        <Section
-          key={block.id}
-          style={{
-            backgroundColor: "#f9f9f9",
-            border: "1px solid #e5e7eb",
-            borderRadius: "6px",
-            padding: "16px",
-            marginBottom: "20px",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: "13px",
-              color: "#888888",
-              fontWeight: "700",
-              marginBottom: "6px",
-            }}
-          >
-            @{block.authorHandle} · {block.authorName}
-          </Text>
-          <Text
-            style={{
-              fontSize: "14px",
-              color: "#444444",
-              fontStyle: "italic",
-              lineHeight: "1.5",
-              margin: "0",
-            }}
-          >
-            &ldquo;{block.text}&rdquo;
-          </Text>
-        </Section>
-      );
-
-    case "spacer":
-      return (
-        <Section key={block.id} style={{ height: `${block.height}px`, display: "block" }} />
-      );
-
-    case "footer":
-      return (
-        <Section
-          key={block.id}
-          style={{
-            borderTop: "1px solid #e5e7eb",
-            paddingTop: "24px",
-            marginTop: "32px",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: "12px",
-              color: "#aaaaaa",
-              textAlign: "center",
-              lineHeight: "1.6",
-            }}
-          >
-            {block.content}
+            {stripHtml(block.text)}
           </Text>
         </Section>
       );
@@ -295,17 +189,36 @@ function renderBlock(block: NewsletterBlock): React.ReactNode {
   }
 }
 
+function renderSection(section: NewsletterSection): React.ReactNode {
+  return (
+    <React.Fragment key={section.id}>
+      <Heading
+        as="h2"
+        style={{
+          fontFamily: "'Georgia', serif",
+          color: "#111111",
+          fontSize: "22px",
+          fontWeight: "700",
+          lineHeight: "1.3",
+          marginTop: "28px",
+          marginBottom: "14px",
+        }}
+      >
+        {stripHtml(section.headingHtml) || section.heading}
+      </Heading>
+      {section.blocks.map((block, i) => renderBlock(block, `${section.id}-${i}`))}
+    </React.Fragment>
+  );
+}
+
 export function NewsletterEmailRenderer({
-  document,
-  previewText,
+  draft,
   senderName = "Sonara",
 }: NewsletterEmailRendererProps) {
   return (
     <Html lang="en">
       <Head>
-        {previewText && (
-          <meta name="description" content={previewText} />
-        )}
+        {draft.previewText && <meta name="description" content={draft.previewText} />}
       </Head>
       <Body
         style={{
@@ -346,19 +259,29 @@ export function NewsletterEmailRenderer({
             >
               {senderName} | The Creator Brief
             </Text>
+            {draft.title && (
+              <Text
+                style={{
+                  color: "#ffffff",
+                  fontFamily: "'Georgia', serif",
+                  fontSize: "24px",
+                  fontWeight: "700",
+                  margin: "12px 0 0",
+                }}
+              >
+                {stripHtml(draft.title)}
+              </Text>
+            )}
           </Section>
 
           {/* Content area */}
           <Section style={{ padding: "40px 48px 32px" }}>
-            {document.blocks.length === 0 ? (
+            {draft.sections.length === 0 ? (
               <Text style={{ color: "#888888", textAlign: "center", fontSize: "15px" }}>
-                No content yet. Add blocks in the editor.
+                No content yet. Write the edition in the editor.
               </Text>
             ) : (
-              document.blocks
-                .slice()
-                .sort((a, b) => a.order - b.order)
-                .map(renderBlock)
+              draft.sections.map(renderSection)
             )}
           </Section>
         </Container>
