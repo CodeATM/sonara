@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import type { Tweet } from "@/types/tweets";
 import type {
   PodcastStudioBlock,
   PodcastStudioHost,
   PodcastStudioScript,
 } from "@/types/podcast-studio";
+import { resolvePodcastSources } from "@/lib/podcast/citations";
 import { SpeakerBadge } from "./speaker-badge";
 import {
   GripVertical,
@@ -39,6 +41,8 @@ export interface TurnBlockProps {
   editable?: boolean;
   /** All hosts for speaker selection */
   hosts: PodcastStudioScript["hosts"];
+  /** The collection's tweets, used to resolve source references for display. */
+  sources?: Tweet[];
   /** Callbacks */
   onTextChange?: (text: string) => void;
   onSpeakerChange?: (speakerId: string) => void;
@@ -67,6 +71,7 @@ export function TurnBlock({
   errorMessage,
   editable = true,
   hosts,
+  sources,
   onTextChange,
   onSpeakerChange,
   onRemove,
@@ -92,6 +97,11 @@ export function TurnBlock({
     ? line.text.split(/\s+/).filter(Boolean).length
     : 0;
   const estimatedSeconds = Math.round((wordCount / 150) * 60);
+
+  const references = React.useMemo(
+    () => resolvePodcastSources(line.sourceIds, sources ?? []),
+    [line.sourceIds, sources]
+  );
 
   return (
     <div
@@ -126,7 +136,11 @@ export function TurnBlock({
 
       <div
         className={cn(
-          "flex gap-3 py-2 px-3 rounded-xl transition-colors duration-200",
+          "grid gap-3 py-2 px-3 rounded-xl transition-colors duration-200",
+          editable
+            ? "grid-cols-[auto_auto_minmax(0,1fr)]"
+            : "grid-cols-[auto_minmax(0,1fr)]",
+          "items-start",
           "hover:bg-secondary/20",
           isGenerating && "animate-pulse bg-primary/5",
           hasError && "bg-destructive/5 border border-destructive/20"
@@ -134,13 +148,13 @@ export function TurnBlock({
       >
         {/* Drag handle (visible on hover) */}
         {editable && (
-          <div className="flex-shrink-0 flex items-start pt-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <div className="pt-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
             <GripVertical className="h-4 w-4 text-muted-foreground/40 cursor-grab" />
           </div>
         )}
 
         {/* Speaker identity */}
-        <div className="flex-shrink-0 pt-1">
+        <div className="pt-1">
           {editable && hosts.length > 0 ? (
             <select
               value={line.speakerId}
@@ -163,7 +177,7 @@ export function TurnBlock({
         </div>
 
         {/* Content */}
-        <div className="flex-1 min-w-0 space-y-1">
+        <div className="min-w-0 space-y-1">
           {/* Speaker name + metadata */}
           <div className="flex items-center gap-2">
             {editable && hosts.length > 0 ? (
@@ -259,15 +273,19 @@ export function TurnBlock({
             <p className="text-[10px] text-destructive mt-1">{errorMessage}</p>
           )}
 
-          {/* Source citations */}
-          {(line.sourceIds?.length ?? 0) > 0 && (
+          {/* Source references — author + excerpt, never raw ids */}
+          {references.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">
-              {line.sourceIds.map((sourceId) => (
+              {references.map((ref) => (
                 <span
-                  key={sourceId}
-                  className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold text-primary bg-primary/10 border border-primary/15 rounded"
+                  key={ref.id}
+                  title={ref.excerpt}
+                  className="inline-flex items-baseline gap-1 max-w-full px-1.5 py-0.5 text-[9px] text-muted-foreground bg-secondary/40 border border-border/20 rounded"
                 >
-                  {sourceId}
+                  <span className="font-bold text-primary shrink-0">
+                    {ref.handle ? `@${ref.handle}` : ref.name}
+                  </span>
+                  <span className="truncate max-w-[16rem]">{ref.excerpt}</span>
                 </span>
               ))}
             </div>

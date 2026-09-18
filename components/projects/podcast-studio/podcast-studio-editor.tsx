@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import type { Project } from "@/types/projects";
+import type { Tweet } from "@/types/tweets";
 import type {
   PodcastStudioBlock,
   PodcastStudioBreak,
@@ -25,6 +26,8 @@ export interface PodcastStudioEditorProps {
   project: Project;
   /** Current v2 script row — the canonical script lives here. */
   script: PodcastStudioResource;
+  /** The collection's tweets, used to resolve source references for display. */
+  sources?: Tweet[];
   /** Called on every edit with the latest canonical script (drives preview). */
   onScriptChange?: (script: PodcastStudioScript) => void;
   focusMode: boolean;
@@ -67,6 +70,7 @@ function emptyStudioScript(project: Project): PodcastStudioScript {
 export function PodcastStudioEditor({
   project,
   script,
+  sources,
   onScriptChange,
   focusMode,
   onFocusModeChange,
@@ -256,6 +260,7 @@ export function PodcastStudioEditor({
           <div className="flex-1 px-6 md:px-12 pb-8">
             <ConversationTimeline
               script={draft}
+              sources={sources}
               onScriptChange={setDraftNext}
               editable={true}
             />

@@ -112,6 +112,7 @@ export function PodcastStudio({ project }: { project: Project }) {
         <PodcastStudioEditor
           project={project}
           script={currentScript}
+          sources={tweets}
           onScriptChange={setScript}
           focusMode={focusMode}
           onFocusModeChange={setFocusMode}
@@ -123,6 +124,7 @@ export function PodcastStudio({ project }: { project: Project }) {
         <PodcastStudioPreview
           project={project}
           script={script ?? currentScript?.content ?? emptyStudioScript(project)}
+          sources={tweets}
           onBackToEditor={() => setStep("editor")}
         />
       )}

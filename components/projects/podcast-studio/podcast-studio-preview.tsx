@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import type { Project } from "@/types/projects";
+import type { Tweet } from "@/types/tweets";
 import type {
   PodcastStudioBreak,
   PodcastStudioScript,
@@ -9,6 +10,7 @@ import type {
 } from "@/types/podcast-studio";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { collectScriptSourceIds, resolvePodcastSources } from "@/lib/podcast/citations";
 import {
   ArrowLeft,
   Share2,
@@ -25,6 +27,8 @@ export interface PodcastStudioPreviewProps {
   project: Project;
   /** The canonical v2 script — the preview renders the sanitized projection. */
   script: PodcastStudioScript;
+  /** The collection's tweets, used to resolve source references for display. */
+  sources?: Tweet[];
   onBackToEditor: () => void;
 }
 
@@ -44,7 +48,7 @@ function escapeHtml(text: string): string {
  * speaker + text two-column layout. Every string is escaped (no raw HTML
  * reaches the DOM).
  */
-export function PodcastStudioPreview({ project, script, onBackToEditor }: PodcastStudioPreviewProps) {
+export function PodcastStudioPreview({ project, script, sources, onBackToEditor }: PodcastStudioPreviewProps) {
   const metrics = React.useMemo(
     () =>
       computeStudioLiveMetrics({
@@ -58,25 +62,10 @@ export function PodcastStudioPreview({ project, script, onBackToEditor }: Podcas
     [script],
   );
 
-  const citedSourceIds = React.useMemo(() => {
-    const seen = new Set<string>();
-    const refs: string[] = [];
-    const collect = (sourceIds: string[]) => {
-      for (const id of sourceIds ?? []) {
-        if (!seen.has(id)) {
-          seen.add(id);
-          refs.push(id);
-        }
-      }
-    };
-    for (const block of script.blocks) {
-      for (const line of block.dialogue) collect(line.sourceIds);
-    }
-    for (const transition of script.transitions) {
-      for (const line of transition.dialogue) collect(line.sourceIds);
-    }
-    return refs;
-  }, [script]);
+  const citedSources = React.useMemo(
+    () => resolvePodcastSources(collectScriptSourceIds(script), sources ?? []),
+    [script, sources],
+  );
 
   return (
     <div className="w-full h-[calc(100vh-4rem)] bg-[#0d0d0e] text-[#f4f4f5] flex flex-col font-sans select-text">
@@ -98,7 +87,7 @@ export function PodcastStudioPreview({ project, script, onBackToEditor }: Podcas
           <span className="text-[10px] text-muted-foreground mt-1.5 font-semibold">
             {formatSeconds(metrics.totalSeconds)} &bull; {metrics.spokenWords.toLocaleString()} Words
             &bull; {metrics.breakSeconds > 0 ? `${metrics.breakSeconds}s breaks` : "No breaks"}
-            &bull; {citedSourceIds.length} Sources
+            &bull; {citedSources.length} Sources
           </span>
         </div>
 
@@ -194,16 +183,28 @@ export function PodcastStudioPreview({ project, script, onBackToEditor }: Podcas
                     )}
                     {block.dialogue.map((line, i) => {
                       const speaker = script.hosts.find((h) => h.id === line.speakerId);
+                      const lineRefs = resolvePodcastSources(line.sourceIds, sources ?? []);
                       return (
-                        <div key={`${block.blockId}-${i}`} className="flex gap-3 items-start">
-                          <span className="flex-shrink-0 w-28 text-right text-xs font-extrabold text-primary">
+                        <div
+                          key={`${block.blockId}-${i}`}
+                          className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 items-start"
+                        >
+                          <span className="text-right text-xs font-extrabold text-primary">
                             {speaker?.name ?? line.speakerId}
                           </span>
-                          <p className="flex-1 text-sm leading-relaxed text-[#e4e4e7]">
+                          <p className="min-w-0 text-sm leading-relaxed text-[#e4e4e7]">
                             {escapeHtml(line.text)}
-                            {(line.sourceIds?.length ?? 0) > 0 && (
-                              <span className="inline-flex items-center ml-2 px-1.5 py-0.5 text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 rounded">
-                                {line.sourceIds.length} source{line.sourceIds.length === 1 ? "" : "s"}
+                            {lineRefs.length > 0 && (
+                              <span className="inline-flex flex-wrap items-center align-middle gap-1 ml-2">
+                                {lineRefs.map((ref) => (
+                                  <span
+                                    key={ref.id}
+                                    title={ref.excerpt}
+                                    className="inline-flex px-1.5 py-0.5 text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 rounded"
+                                  >
+                                    {ref.handle ? `@${ref.handle}` : ref.name}
+                                  </span>
+                                ))}
                               </span>
                             )}
                           </p>
@@ -242,11 +243,22 @@ export function PodcastStudioPreview({ project, script, onBackToEditor }: Podcas
               Cited Sources
             </h4>
             <div className="space-y-2">
-              {citedSourceIds.length > 0 ? (
-                citedSourceIds.map((id) => (
-                  <div key={id} className="text-xs text-muted-foreground flex items-baseline gap-2 pb-2 border-b border-border/5">
-                    <span className="font-bold text-primary shrink-0">{citedSourceIds.indexOf(id) + 1}.</span>
-                    <span className="font-mono">{id}</span>
+              {citedSources.length > 0 ? (
+                citedSources.map((ref, index) => (
+                  <div
+                    key={ref.id}
+                    className="text-xs text-muted-foreground flex items-baseline gap-2 pb-2 border-b border-border/5"
+                  >
+                    <span className="font-bold text-primary shrink-0">{index + 1}.</span>
+                    <span className="min-w-0">
+                      <span className="font-bold text-foreground">
+                        {ref.handle ? `@${ref.handle}` : ref.name}
+                      </span>
+                      {ref.handle && ref.name && (
+                        <span className="text-muted-foreground"> · {ref.name}</span>
+                      )}
+                      <span className="block leading-relaxed">{ref.excerpt}</span>
+                    </span>
                   </div>
                 ))
               ) : (

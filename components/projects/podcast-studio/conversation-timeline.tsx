@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import type { Tweet } from "@/types/tweets";
 import type {
   PodcastStudioBlock,
   PodcastStudioBreak,
@@ -14,6 +15,8 @@ import { Plus, AlertCircle } from "lucide-react";
 export interface ConversationTimelineProps {
   /** The full script data */
   script: PodcastStudioScript;
+  /** The collection's tweets, used to resolve source references for display. */
+  sources?: Tweet[];
   /** Callback to update the script */
   onScriptChange?: (script: PodcastStudioScript) => void;
   /** Whether editing is enabled */
@@ -34,6 +37,7 @@ export interface ConversationTimelineProps {
  */
 export function ConversationTimeline({
   script,
+  sources,
   onScriptChange,
   editable = true,
   generatingTurns = new Set(),
@@ -238,6 +242,7 @@ export function ConversationTimeline({
               errorMessage={error}
               editable={editable}
               hosts={script.hosts}
+              sources={sources}
               onTextChange={(text) =>
                 updateLine(item.blockId, item.index, { text })
               }
