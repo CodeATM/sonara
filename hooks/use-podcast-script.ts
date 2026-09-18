@@ -3,18 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/services/query-factory";
 import {
-  getPodcastScript,
   getPodcastStudioScript,
   listPodcastScriptVersions,
   regeneratePodcastScript,
-  savePodcastScript,
   validatePodcastScript,
 } from "@/services/podcast-scripts";
-import type {
-  PodcastQualityReport,
-  PodcastScript,
-  PodcastScriptResource,
-} from "@/types/podcast-scripts";
 import type {
   PodcastStudioRegenerationScope,
   PodcastStudioResource,
@@ -22,30 +15,10 @@ import type {
 } from "@/types/podcast-studio";
 
 /**
- * Podcast Script queries + mutations.
+ * Podcast Script queries + mutations — Studio (v2) only.
  *
- * `usePodcastScript` fetches the current episode script for a project
- * (`{podcastScript: null}` when none exists yet). Save mutations carry the
- * canonical PodcastScript; a 409 `PODCAST_SCRIPT_VERSION_CONFLICT` is surfaced
- * to the caller (the autosave hook turns it into a refetch/reload).
- */
-export function usePodcastScript(projectId: string | undefined) {
-  return useQuery({
-    queryKey: queryKeys.podcastScripts.detail(projectId ?? ""),
-    queryFn: () => {
-      if (!projectId) throw new Error("Missing project id");
-      return getPodcastScript(projectId);
-    },
-    enabled: Boolean(projectId),
-    placeholderData: (previous) => previous,
-  });
-}
-
-/**
- * Studio (v2) projection of the project's script row. Same cache key as
- * `usePodcastScript` — the two never mount for the same row concurrently
- * (dispatch chooses the flow). Read through this when the canonical content
- * is a v2 `PodcastStudioScript`.
+ * Legacy v1 hooks (`usePodcastScript`, `useSavePodcastScript`) and their
+ * service wrappers have been removed along with the v1 podcast UI.
  */
 export function usePodcastStudioScript(projectId: string | undefined) {
   return useQuery({
@@ -60,23 +33,6 @@ export function usePodcastStudioScript(projectId: string | undefined) {
 }
 
 export type { PodcastStudioResource };
-
-export interface SavePodcastScriptMutationInput {
-  projectId: string;
-  documentVersion: number;
-  content: PodcastScript;
-}
-
-/**
- * Raw save mutation — does NOT touch the cache (the autosave hook owns the
- * cache and must adopt the returned row to echo the fresh documentVersion).
- */
-export function useSavePodcastScript() {
-  return useMutation({
-    mutationFn: ({ projectId, documentVersion, content }: SavePodcastScriptMutationInput) =>
-      savePodcastScript(projectId, { documentVersion, content }),
-  });
-}
 
 /** Deterministic quality pass — persists the report on the row, returns it. */
 export function useValidatePodcastScript(projectId: string | undefined) {
@@ -98,7 +54,6 @@ export function useValidatePodcastScript(projectId: string | undefined) {
 export interface RegeneratePodcastScriptMutationInput {
   projectId: string;
   brief?: string;
-  /** Targeted regeneration scope — only honored for `podcast.script.v2` rows. */
   scope?: PodcastStudioRegenerationScope;
 }
 
@@ -124,5 +79,3 @@ export function usePodcastScriptVersions(projectId: string | undefined) {
 }
 
 export type { PodcastStudioVersionsResult };
-
-export type { PodcastScriptResource, PodcastQualityReport };
