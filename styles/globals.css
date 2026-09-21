@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* Dark mode is class-based (next-themes toggles `.dark` on <html>),
+   not OS-preference-based. Make `dark:` utilities follow the class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --background: #fafafa;
@@ -121,6 +125,7 @@
 
 @theme {
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-lora), Georgia, "Times New Roman", serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -395,6 +400,79 @@
 
 /* ─── Landing page animations ───────────────────────────────────── */
 
+/* Podcast player equalizer bars */
+@keyframes son-eq {
+  0%, 100% { transform: scaleY(0.28); }
+  50%      { transform: scaleY(1); }
+}
+.son-eq-bar {
+  transform-origin: bottom;
+  animation: son-eq 1.15s ease-in-out infinite;
+  will-change: transform;
+}
+.son-eq-bar:nth-child(2n)  { animation-delay: 0.18s; }
+.son-eq-bar:nth-child(3n)  { animation-delay: 0.05s; }
+.son-eq-bar:nth-child(4n)  { animation-delay: 0.28s; }
+.son-eq-bar:nth-child(5n)  { animation-delay: 0.12s; }
+
+/* Gentle gravitational drift for hero source cards */
+@keyframes son-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -8px, 0); }
+}
+
+/* Cartographic connector dots that pulse as content "arrives" */
+@keyframes son-arrive {
+  0%   { transform: scale(0.5); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.son-arrive {
+  animation: son-arrive 2.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Expanding "gravity" rings around the hero Sonara tile */
+@keyframes son-ring {
+  0%   { opacity: 0.75; transform: scale(0.55); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+.son-ring {
+  animation: son-ring 2.6s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Captured-content orbit dots circling the hero tile */
+@keyframes son-spin {
+  to { transform: rotate(360deg); }
+}
+.son-orb {
+  animation: son-spin 26s linear infinite;
+  will-change: transform;
+}
+
+/* Constellation links — dashes slowly travelling toward center */
+@keyframes son-dash {
+  to { stroke-dashoffset: -600; }
+}
+.son-dash {
+  animation: son-dash 9s linear infinite;
+  will-change: stroke-dashoffset;
+}
+
+/* Rolling wave for the Sonara waveform logo */
+@keyframes son-wave {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  20%      { transform: translate3d(-3px, -4px, 0) rotate(-2deg); }
+  40%      { transform: translate3d(1px, 0, 0) rotate(0.5deg); }
+  60%      { transform: translate3d(3px, 4px, 0) rotate(2deg); }
+  80%      { transform: translate3d(-1px, 1px, 0) rotate(-1deg); }
+}
+.son-logo-wave {
+  animation: son-wave 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
 @keyframes lp-fade-up {
   from { opacity: 0; transform: translateY(24px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -526,7 +604,13 @@
   .lp-hero-cta,
   .lp-hero-card,
   .lp-marquee-track,
-  .lp-gradient-bg {
+  .lp-gradient-bg,
+  .son-eq-bar,
+  .son-arrive,
+  .son-ring,
+  .son-orb,
+  .son-dash,
+  .son-logo-wave {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;

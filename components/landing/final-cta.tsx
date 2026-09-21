@@ -6,61 +6,49 @@ import { ArrowRight } from "lucide-react";
 
 export function FinalCta() {
   return (
-    <section className="mx-auto max-w-6xl px-6 py-20">
+    <section id="create" className="relative scroll-mt-16 py-32 sm:py-44">
+      <div
+        className="pointer-events-none absolute inset-0"
+        aria-hidden="true"
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 0%, rgba(139,92,246,0.08) 0%, transparent 55%)",
+        }}
+      />
       <motion.div
-        className="relative rounded-2xl overflow-hidden p-16 text-center flex flex-col items-center gap-6 bg-card border border-border"
-        initial={{ opacity: 0, y: 24 }}
+        className="relative mx-auto flex max-w-3xl flex-col items-center px-6 text-center"
+        initial={{ opacity: 0, y: 28 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        viewport={{ once: true, margin: "-100px" }}
+        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
       >
-        {/* Ambient gradient */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          aria-hidden="true"
-          style={{
-            background:
-              "radial-gradient(ellipse at 50% -10%, rgba(139,92,246,0.12) 0%, transparent 60%)",
-          }}
-        />
-        {/* Grid overlay */}
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.02]"
-          aria-hidden="true"
-          style={{
-            backgroundImage:
-              "linear-gradient(var(--foreground) 1px, transparent 1px), linear-gradient(90deg, var(--foreground) 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
-        />
-
-        <span className="relative inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-3.5 py-1 text-xs font-medium tracking-widest uppercase text-muted-foreground">
-          Get started free
-        </span>
-        <h2 className="relative text-3xl sm:text-5xl font-bold tracking-tighter text-foreground max-w-xl">
-          Turn your social content into something lasting.
-        </h2>
-        <p className="relative max-w-md text-sm leading-relaxed text-muted-foreground">
-          Free plan includes 4 transformations per month. No credit card required.
-          Upgrade any time as your audience grows.
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
+          Sonara
         </p>
-        <div className="relative flex flex-col sm:flex-row items-center gap-3">
+        <h2
+          className="mt-6 text-balance font-semibold tracking-tighter text-foreground"
+          style={{ fontSize: "clamp(36px, 6vw, 64px)", lineHeight: 1.04 }}
+        >
+          You already have the ideas.
+        </h2>
+        <p className="font-serif text-[26px] italic leading-normal text-muted-foreground sm:text-[32px]">
+          Now make something with them.
+        </p>
+        <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
           <Link
             href="/register"
-            className="flex items-center gap-2 rounded-full px-8 py-3 text-sm font-semibold bg-primary text-primary-foreground transition-all duration-200 hover:opacity-90 active:scale-[0.985] shadow-lg shadow-primary/30"
+            className="group inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-200 hover:shadow-primary/35 hover:brightness-110 active:scale-[0.985]"
           >
-            Create free account <ArrowRight className="h-4 w-4" />
+            Start creating
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
           <Link
-            href="/login"
-            className="flex items-center gap-2 rounded-full border px-8 py-3 text-sm font-semibold text-muted-foreground border-border hover:border-strong-border hover:text-foreground transition-all duration-200"
+            href="#how-it-works"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-8 py-3.5 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:border-strong-border hover:text-foreground"
           >
-            Sign in
+            See how it works
           </Link>
         </div>
-        <p className="relative text-xs text-muted-foreground">
-          GDPR ready · No long-term contracts · Cancel any time
-        </p>
       </motion.div>
     </section>
   );

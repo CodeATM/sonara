@@ -1,11 +1,13 @@
 import * as React from "react";
+import { BrandLogo } from "@/components/layout/brand-logo";
 
 /**
  * AppLoader — full-screen branded loading state.
  *
  * Used by app/loading.tsx (and any segment-level loading.tsx).
  * Pure CSS animations — no JS timers, no framer-motion dependency.
- * All colours use semantic design tokens only.
+ * All colours use semantic design tokens only. The Sonara mark is the
+ * theme-aware monochrome logo, animated like a rolling wave.
  */
 export function AppLoader() {
   return (
@@ -35,9 +37,8 @@ export function AppLoader() {
       {/* ── Centre stage ──────────────────────────────────── */}
       <div className="relative flex flex-col items-center gap-6">
 
-        {/* Icon with rings */}
+        {/* Mark with rings — the logo rides a rolling wave */}
         <div className="relative flex items-center justify-center">
-          {/* Outer pulse rings */}
           <span
             aria-hidden="true"
             className="loader-ring absolute h-20 w-20 rounded-2xl border border-primary/30"
@@ -46,31 +47,12 @@ export function AppLoader() {
             aria-hidden="true"
             className="loader-ring-delayed absolute h-20 w-20 rounded-2xl border border-primary/20"
           />
-
-          {/* Icon shell */}
-          <div className="loader-icon-breathe relative flex h-16 w-16 items-center justify-center rounded-2xl shadow-lg shadow-primary/25"
-            style={{
-              background: "linear-gradient(135deg, hsl(262, 83%, 68%) 0%, hsl(217, 91%, 60%) 100%)",
-            }}
-          >
-            {/* Animated waveform bars — mirrors the brand-icon SVG paths */}
-            <div
-              aria-hidden="true"
-              className="flex items-center justify-center gap-[3px]"
-            >
-              {/* Bar heights mirror: dot · tall · tallest · medium · short */}
-              <span className="loader-wave-1 block w-[2.5px] origin-center rounded-full bg-white"
-                style={{ height: "4px" }} />
-              <span className="loader-wave-2 block w-[2.5px] origin-center rounded-full bg-white"
-                style={{ height: "14px" }} />
-              <span className="loader-wave-3 block w-[2.5px] origin-center rounded-full bg-white"
-                style={{ height: "20px" }} />
-              <span className="loader-wave-4 block w-[2.5px] origin-center rounded-full bg-white"
-                style={{ height: "12px" }} />
-              <span className="loader-wave-5 block w-[2.5px] origin-center rounded-full bg-white"
-                style={{ height: "6px" }} />
-            </div>
-          </div>
+          <BrandLogo
+            size={88}
+            animated
+            alt="Sonara"
+            className="son-logo-wave"
+          />
         </div>
 
         {/* Wordmark */}

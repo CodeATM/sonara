@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { RotateCcw, ArrowLeft, AlertTriangle } from "lucide-react";
 
 export default function Error({
@@ -46,14 +46,7 @@ export default function Error({
 
         {/* Logo */}
         <Link href="/" className="transition-opacity hover:opacity-80">
-          <Image
-            src="/logo.png"
-            alt="Sonara"
-            width={44}
-            height={44}
-            className="rounded-xl"
-            priority
-          />
+          <BrandLogo size={56} alt="Sonara" />
         </Link>
 
         {/* Error badge */}

@@ -2,12 +2,8 @@
 
 import { Nav } from "./nav";
 import { Hero } from "./hero";
-import { SocialProof } from "./social-proof";
-import { HowItWorks } from "./how-it-works";
-import { FeatureGrid } from "./feature-grid";
-import { OutputShowcase } from "./output-showcase";
-import { Testimonials } from "./testimonials";
-import { Pricing } from "./pricing";
+import { TransformStory } from "./transform-story";
+import { OutputDemos } from "./output-demo";
 import { FinalCta } from "./final-cta";
 import { Footer } from "./footer";
 
@@ -17,12 +13,8 @@ export function LandingPage() {
       <Nav />
       <main>
         <Hero />
-        <SocialProof />
-        <HowItWorks />
-        <FeatureGrid />
-        <OutputShowcase />
-        <Testimonials />
-        <Pricing />
+        <TransformStory />
+        <OutputDemos />
         <FinalCta />
       </main>
       <Footer />

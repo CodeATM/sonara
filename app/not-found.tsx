@@ -1,6 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { ArrowLeft, Compass } from "lucide-react";
 
 export default function NotFound() {
@@ -33,14 +33,7 @@ export default function NotFound() {
 
         {/* Logo */}
         <Link href="/" className="transition-opacity hover:opacity-80">
-          <Image
-            src="/logo.png"
-            alt="Sonara"
-            width={44}
-            height={44}
-            className="rounded-xl"
-            priority
-          />
+          <BrandLogo size={56} alt="Sonara" />
         </Link>
 
         {/* 404 badge */}

@@ -1,7 +1,7 @@
 import * as React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "./brand-logo";
 
 export interface LogoProps extends React.HTMLAttributes<HTMLAnchorElement> {
   showText?: boolean;
@@ -18,14 +18,7 @@ export function Logo({ showText = true, size = 30, className, ...props }: LogoPr
       )}
       {...props}
     >
-      <Image
-        src="/logo.png"
-        alt="Sonara"
-        width={size}
-        height={size}
-        className="shrink-0 rounded-lg"
-        priority
-      />
+      <BrandLogo size={size} alt="Sonara" />
       {showText && (
         <span className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-transparent">
           Sonara
