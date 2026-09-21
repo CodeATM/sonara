@@ -7,7 +7,7 @@ import type { Tweet } from "@/types/tweets";
 import type { ThreadPost } from "@/types/thread";
 import { MAX_TWEET_CHARS } from "@/types/thread";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { AutoGrowTextarea } from "@/components/ui/auto-grow-textarea";
 import {
   GripVertical,
   Trash2,
@@ -114,7 +114,7 @@ export function ThreadPostCard({
       >
         {/* Textarea */}
         <div className="p-4 pb-3">
-          <Textarea
+          <AutoGrowTextarea
             value={post.content}
             onChange={(e) => onChange(e.target.value)}
             placeholder={
@@ -123,7 +123,7 @@ export function ThreadPostCard({
                 : "Continue the thread..."
             }
             className={cn(
-              "min-h-[100px] resize-none border-0 bg-transparent p-0 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/40 focus-visible:ring-0 shadow-none",
+              "min-h-[100px] border-0 bg-transparent p-0 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/40 focus-visible:ring-0 shadow-none",
             )}
             onClick={(e) => e.stopPropagation()}
           />

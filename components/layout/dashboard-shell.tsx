@@ -9,9 +9,7 @@ import {
   BookOpen,
   Library,
   Sparkles,
-  CheckCircle2,
   BarChart3,
-  Clock,
   Settings,
   CreditCard,
   HelpCircle,
@@ -46,7 +44,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { BreadcrumbContext } from "./breadcrumb-context";
+import { useBreadcrumbStore } from "@/stores/breadcrumb-store";
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -58,7 +56,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
   const { user, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = React.useState(false);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
-  const [breadcrumbLabels, setBreadcrumbLabels] = React.useState<Record<string, string>>({});
+  const breadcrumbLabels = useBreadcrumbStore((state) => state.labels);
 
   const mainNavItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -69,9 +67,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   const creationNavItems = [
     { name: "AI Studio", href: "/dashboard/studio", icon: Sparkles },
-    { name: "Published", href: "/dashboard/published", icon: CheckCircle2 },
     { name: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
-    { name: "Queue", href: "/dashboard/queue", icon: Clock },
   ];
 
   const bottomNavItems = [
@@ -345,20 +341,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
     </div>
   );
 
-  const setLabel = React.useCallback((path: string, label: string) => {
-    setBreadcrumbLabels((prev) => {
-      if (prev[path] === label) return prev;
-      return { ...prev, [path]: label };
-    });
-  }, []);
-
   return (
-    <BreadcrumbContext.Provider
-      value={{
-        labels: breadcrumbLabels,
-        setLabel,
-      }}
-    >
     <TooltipProvider>
       <div className="relative flex h-screen w-screen overflow-hidden bg-background text-foreground">
         {/* ── Desktop Sidebar ────────────────────────────────── */}
@@ -522,6 +505,5 @@ export function DashboardShell({ children }: DashboardShellProps) {
         </div>
       </div>
     </TooltipProvider>
-    </BreadcrumbContext.Provider>
   );
 }

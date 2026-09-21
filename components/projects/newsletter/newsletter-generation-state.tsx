@@ -28,20 +28,23 @@ interface Step {
   status: "idle" | "running" | "done";
 }
 
+// Checklist mirrors the backend's real pipeline: the worker builds the
+// context pack, `newsletter.plan.v1` produces the edition blueprint, then
+// `newsletter.generation.v1` writes the edition sections from the plan.
 const INITIAL_STEPS: Step[] = [
-  { id: "read", label: "Reading collection", status: "idle" },
-  { id: "sections", label: "Planning section structure", status: "idle" },
-  { id: "write", label: "Writing the edition", status: "idle" },
+  { id: "prepare", label: "Preparing sources & evidence", status: "idle" },
+  { id: "plan", label: "Building the edition blueprint", status: "idle" },
+  { id: "write", label: "Writing the edition sections", status: "idle" },
 ];
 
 function runningIndexFor(phase: NewsletterGenerationPhase): number {
   switch (phase) {
     case "planning":
-      return 0; // read
+      return 0; // sources / context pack
     case "planning-done":
-      return 1; // sections
+      return 1; // edition blueprint resolved
     case "generating":
-      return 2; // write
+      return 2; // edition sections written from the plan
     default:
       return -1; // idle / done / failed / timeout
   }

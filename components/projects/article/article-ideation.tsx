@@ -14,8 +14,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Plus, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { AutoGrowTextarea } from "@/components/ui/auto-grow-textarea";
 import { cn } from "@/lib/utils";
 import type {
   EditorialPlan,
@@ -69,11 +68,12 @@ function SortableSection({ section, index, onChange, onRemove }: SortableSection
         >
           <GripVertical className="h-4 w-4" />
         </button>
-        <Input
+        <AutoGrowTextarea
           value={section.heading}
           onChange={(e) => onChange({ ...section, heading: e.target.value })}
           placeholder="Section heading"
-          className="h-8 text-sm font-semibold bg-transparent border-border/20 focus-visible:ring-primary/45"
+          rows={1}
+          className="min-h-[32px] text-sm font-semibold bg-transparent border-border/20 focus-visible:ring-primary/45"
         />
         <button
           onClick={onRemove}
@@ -84,24 +84,24 @@ function SortableSection({ section, index, onChange, onRemove }: SortableSection
         </button>
       </div>
 
-      <Textarea
+      <AutoGrowTextarea
         value={section.purpose}
         onChange={(e) => onChange({ ...section, purpose: e.target.value })}
         placeholder="What this section should accomplish"
         rows={2}
-        className="text-xs bg-transparent border-border/20 resize-none focus-visible:ring-primary/45"
+        className="text-xs bg-transparent border-border/20 focus-visible:ring-primary/45"
       />
 
       <div className="space-y-1.5">
         {section.keyPoints.map((kp, kpIndex) => (
           <div key={kpIndex} className="flex items-start gap-2">
             <span className="mt-2.5 h-1.5 w-1.5 rounded-full bg-primary/50 shrink-0" />
-            <Textarea
+            <AutoGrowTextarea
               value={kp}
               onChange={(e) => setKeyPoint(kpIndex, e.target.value)}
               placeholder="Key point"
               rows={1}
-              className="text-xs bg-transparent border-border/20 resize-y min-h-0 focus-visible:ring-primary/45"
+              className="min-h-0 text-xs bg-transparent border-border/20 focus-visible:ring-primary/45"
             />
           </div>
         ))}
@@ -188,7 +188,7 @@ export function ArticleIdeation({
   };
 
   return (
-    <div className="flex-1 w-full flex items-start justify-center p-6 bg-background">
+    <div className="article-ideation flex-1 w-full flex items-start justify-center p-6 bg-background">
       <div className="w-full max-w-2xl space-y-4">
         <Card className="border-border/15 bg-card/65 shadow-xl backdrop-blur-md">
           <CardContent className="p-6 space-y-4">
@@ -214,11 +214,12 @@ export function ArticleIdeation({
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                   Working title
                 </label>
-                <Input
+                <AutoGrowTextarea
                   value={plan.workingTitle}
                   onChange={(e) => onPlanChange({ ...plan, workingTitle: e.target.value })}
                   placeholder="Article working title"
-                  className="h-10 text-sm font-semibold bg-background/50 border-border/15 focus-visible:ring-primary/45"
+                  rows={1}
+                  className="min-h-[44px] text-sm font-semibold bg-background/50 border-border/15 focus-visible:ring-primary/45"
                 />
               </div>
 
@@ -226,12 +227,12 @@ export function ArticleIdeation({
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                   Thesis
                 </label>
-                <Textarea
+                <AutoGrowTextarea
                   value={plan.thesis}
                   onChange={(e) => onPlanChange({ ...plan, thesis: e.target.value })}
                   placeholder="One-sentence thesis"
                   rows={2}
-                  className="text-sm bg-background/50 border-border/15 resize-none focus-visible:ring-primary/45"
+                  className="text-sm bg-background/50 border-border/15 focus-visible:ring-primary/45"
                 />
               </div>
             </div>
@@ -288,10 +289,10 @@ export function ArticleIdeation({
           >
             {isDrafting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Writing draft...
+                <Loader2 className="h-4 w-4 animate-spin" /> Writing article...
               </>
             ) : (
-              "Generate Draft"
+              "Generate Article"
             )}
           </Button>
         </div>

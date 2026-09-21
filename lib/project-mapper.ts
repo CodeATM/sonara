@@ -27,9 +27,8 @@ function statusToTag(status: ProjectStatus): CollectionProjectItem["tag"] {
   switch (status) {
     case "completed":
       return "READY";
-    case "active":
     case "in_review":
-      return "DRAFTING";
+      return "IN REVIEW";
     default:
       return "PLANNING";
   }
@@ -41,8 +40,6 @@ function statusToProgress(status: ProjectStatus): number {
       return 100;
     case "in_review":
       return 80;
-    case "active":
-      return 50;
     default:
       return 15;
   }

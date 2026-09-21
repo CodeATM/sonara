@@ -7,10 +7,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Database, Search, Sparkles, Plus, Calendar } from "lucide-react";
+import { Database, Search, Plus, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { TweetInsightDialog } from "@/components/projects/article/tweet-insight-dialog";
-import { CollectionAnalysisDialog } from "@/components/projects/article/collection-analysis-dialog";
 
 export interface ArticleSourcesProps {
   collection?: Collection;
@@ -25,7 +24,6 @@ export function ArticleSources({
 }: ArticleSourcesProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [inspectedTweet, setInspectedTweet] = React.useState<Tweet | null>(null);
-  const [isAnalysisOpen, setIsAnalysisOpen] = React.useState(false);
 
   const filteredTweets = React.useMemo(() => {
     if (!searchQuery.trim()) return tweets;
@@ -66,16 +64,6 @@ export function ArticleSources({
             {tweets.length} Tweets &bull; {tagCount} Tags
           </span>
         </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setIsAnalysisOpen(true)}
-          className="w-full h-8 font-semibold text-xs rounded-lg border-border/40 hover:bg-secondary/40 gap-1.5 cursor-pointer"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-primary" />
-          Analyze Collection
-        </Button>
       </div>
 
       {/* Relevant Sources header + search box */}
@@ -174,15 +162,6 @@ export function ArticleSources({
         collectionName={collection?.name}
         onClose={() => setInspectedTweet(null)}
         onInsert={onInsertSource}
-      />
-
-      {/* Collection analysis dialog */}
-      <CollectionAnalysisDialog
-        collection={collection}
-        tweets={tweets}
-        open={isAnalysisOpen}
-        onOpenChange={setIsAnalysisOpen}
-        onInsertSource={onInsertSource}
       />
     </aside>
   );

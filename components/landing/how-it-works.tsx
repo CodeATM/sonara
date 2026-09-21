@@ -18,7 +18,7 @@ const steps = [
   {
     number: "02",
     icon: Sparkles,
-    title: "AI drafts your content",
+    title: "AI creates your content",
     description:
       "Our AI analyses your tone, style, and topics. It transforms short-form social posts into long-form articles, podcast scripts, and newsletter editions.",
     detail: "processing · voice-match: 97%",

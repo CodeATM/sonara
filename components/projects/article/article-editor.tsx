@@ -25,6 +25,7 @@ import { ArticleVersions } from "./article-versions";
 import { ArticleExportMenu } from "./article-export-menu";
 import { SourceReferenceExtension } from "./article-source-ref";
 import { EditorShell } from "@/components/projects/editor-shell";
+import { ProjectStatusActions } from "@/components/projects/project-status-actions";
 import { useAuth } from "@/hooks/use-auth";
 
 import { Button } from "@/components/ui/button";
@@ -364,9 +365,10 @@ export function ArticleEditor({
       <EditorShell
         eyebrow="Article Project"
         projectName={project.name}
-        badge="Draft"
+        badge="In Progress"
         headerActions={
           <div className="flex items-center gap-2">
+            <ProjectStatusActions project={project} />
             <ArticleExportMenu
               draft={canonicalDraft}
               citations={citations}

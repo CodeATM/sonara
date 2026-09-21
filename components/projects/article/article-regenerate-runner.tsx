@@ -92,7 +92,7 @@ export function ArticleRegenerateRunner({
                   ? "We couldn't rewrite the article. Please try again."
                   : isTimeout
                     ? "The rewrite is still running in the background — this screen just lost the live connection. Keep checking, or leave and return later."
-                    : "Reusing your saved plan, outline and sources — rewriting only the content. Your previous draft stays in version history."}
+                    : "Reusing your saved plan, outline and sources — rewriting only the content. Your previous version stays in version history."}
               </p>
             </div>
           </div>

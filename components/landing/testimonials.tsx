@@ -14,7 +14,7 @@ const testimonials = [
   },
   {
     quote:
-      "Our team runs a newsletter and social accounts. Sonara auto-generates the newsletter draft from our best-performing posts each week. We review, tweak, and send. Saved us 6 hours a week.",
+      "Our team runs a newsletter and social accounts. Sonara auto-generates the newsletter edition from our best-performing posts each week. We review, tweak, and send. Saved us 6 hours a week.",
     name: "Daniel Osei",
     role: "Head of Content, Meridian Media",
     handle: "@danielosei",

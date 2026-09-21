@@ -17,7 +17,7 @@ function ArticlePreview() {
       <div className="px-6 py-4 border-b border-border">
         <div className="flex items-center gap-2 mb-2">
           <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-            Draft
+            Ready
           </span>
           <span className="text-[10px] text-muted-foreground font-mono">
             v1 · generated 2m ago

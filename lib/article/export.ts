@@ -10,7 +10,7 @@
  */
 import type { ArticleDraft } from "@/types/articles";
 import type { INumberingOptions } from "docx";
-import { draftToHtml } from "./convert";
+import { draftToHtml, hasDistinctSubtitle } from "./convert";
 import { escapeHtml } from "./format";
 import type { Citation } from "./citations";
 
@@ -480,7 +480,7 @@ export async function buildDocxBlob(draft: ArticleDraft, ctx?: ExportContext): P
       heading: HeadingLevel.HEADING_1,
     })
   );
-  if (draft.subtitle) {
+  if (hasDistinctSubtitle(draft)) {
     children.push(
       new Paragraph({ children: [makeRun({ text: draft.subtitle, italics: true })], spacing: { after: 120 } })
     );
@@ -722,7 +722,7 @@ export async function buildEpubBlob(draft: ArticleDraft, ctx?: ExportContext): P
 
   // Front matter: title + subtitle + summary
   const front: string[] = [`<h1>${escapeHtml(draft.title)}</h1>`];
-  if (draft.subtitle) front.push(`<p><em>${escapeHtml(draft.subtitle)}</em></p>`);
+  if (hasDistinctSubtitle(draft)) front.push(`<p><em>${escapeHtml(draft.subtitle)}</em></p>`);
   if (draft.summary) front.push(`<p>${escapeHtml(draft.summary)}</p>`);
   chapters.push({ title: draft.title || "Untitled", content: front.join("\n") });
 

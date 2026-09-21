@@ -110,7 +110,7 @@ export function EditorShell({
           )}
           <div className="flex flex-col text-left">
             <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider leading-none">{eyebrow}</span>
-            <span className="font-bold text-sm text-foreground mt-1 truncate max-w-[200px] sm:max-w-xs">{projectName}</span>
+            <span className="font-bold text-sm text-foreground mt-1 truncate max-w-[220px] sm:max-w-sm">{projectName}</span>
           </div>
           {badge && (
             <Badge variant="outline" className="text-[10px] bg-secondary/30 border-border/40 px-2 py-0.5 rounded-sm shrink-0">
@@ -119,8 +119,8 @@ export function EditorShell({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {headerActions}
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">{headerActions}</div>
           {saveStatus && (
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground bg-secondary/15 border border-border/10 px-2.5 py-1 rounded-lg">
               {saveStatus.icon === "saving" && (

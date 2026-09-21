@@ -24,6 +24,7 @@ import { createPost } from "@/types/thread";
 import { ThreadPostCard } from "./thread-post-card";
 import { ThreadSourcePanel } from "./thread-source-panel";
 import { ThreadStructurePanel } from "./thread-structure-panel";
+import { ProjectStatusActions } from "@/components/projects/project-status-actions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -166,7 +167,7 @@ export function ThreadEditor({
             <h2 className="font-bold text-sm text-foreground truncate max-w-[220px]">{project.name}</h2>
           </div>
           <Badge variant="outline" className="text-[10px] bg-secondary/30 border-border/40 px-2 py-0.5">
-            Draft
+            In Progress
           </Badge>
           <Separator orientation="vertical" className="h-5" />
           <span className="text-xs text-muted-foreground">
@@ -174,17 +175,21 @@ export function ThreadEditor({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {/* Save indicator */}
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground bg-secondary/15 border border-border/10 px-2.5 py-1 rounded-lg">
             <Save className={cn("h-3.5 w-3.5", isSaving ? "text-primary animate-spin" : "text-success")} />
             <span>{isSaving ? "Saving..." : saveTime}</span>
           </div>
 
+          <div className="hidden sm:block h-5 w-px bg-border/40" />
+
+          <ProjectStatusActions project={project} />
+
           <Button
             variant="outline"
             size="sm"
-            className="h-8 w-8 p-0 border-border/40 text-muted-foreground hover:text-foreground"
+            className="h-9 w-9 p-0 border-border/40 text-muted-foreground hover:text-foreground"
             onClick={() => setFocusMode(!focusMode)}
           >
             {focusMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -193,7 +198,7 @@ export function ThreadEditor({
           <Button
             size="sm"
             onClick={onPreviewToggle}
-            className="h-8 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 gap-1.5"
+            className="h-9 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 gap-1.5"
           >
             <Eye className="h-3.5 w-3.5" />
             Preview

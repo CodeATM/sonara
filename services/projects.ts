@@ -5,6 +5,7 @@ import type {
   ProjectListParams,
   ProjectListResult,
   ProjectOutput,
+  ProjectUpdatePayload,
 } from "@/types/projects";
 
 /**
@@ -55,6 +56,33 @@ export async function listProjects(
 
 export async function getProject(id: string): Promise<Project> {
   const response = await apiClient.get<unknown>(`/projects/${id}`);
+  const data = unwrap<{ project: Project }>(response.data);
+  return data.project;
+}
+
+export async function updateProject(
+  id: string,
+  payload: ProjectUpdatePayload,
+): Promise<Project> {
+  const response = await apiClient.patch<unknown>(`/projects/${id}`, payload);
+  const data = unwrap<{ project: Project }>(response.data);
+  return data.project;
+}
+
+export async function completeProject(id: string): Promise<Project> {
+  const response = await apiClient.post<unknown>(`/projects/${id}/complete`);
+  const data = unwrap<{ project: Project }>(response.data);
+  return data.project;
+}
+
+export async function archiveProject(id: string): Promise<Project> {
+  const response = await apiClient.post<unknown>(`/projects/${id}/archive`);
+  const data = unwrap<{ project: Project }>(response.data);
+  return data.project;
+}
+
+export async function reopenProject(id: string): Promise<Project> {
+  const response = await apiClient.post<unknown>(`/projects/${id}/reopen`);
   const data = unwrap<{ project: Project }>(response.data);
   return data.project;
 }

@@ -22,6 +22,7 @@ import { ArticleEditorToolbar } from "@/components/projects/article/article-edit
 import { ArticleSources } from "@/components/projects/article/article-sources";
 import { SourceReferenceExtension } from "@/components/projects/article/article-source-ref";
 import { EditorShell } from "@/components/projects/editor-shell";
+import { ProjectStatusActions } from "@/components/projects/project-status-actions";
 import { NewsletterReviewPanel } from "./newsletter-review";
 
 import { Input } from "@/components/ui/input";
@@ -222,7 +223,8 @@ export function NewsletterEditor({
     <EditorShell
       eyebrow="Newsletter Project"
       projectName={project.name}
-      badge={newsletter.status === "ready" ? "Ready" : "Draft"}
+      badge={newsletter.status === "ready" ? "Ready" : "In Progress"}
+      headerActions={<ProjectStatusActions project={project} />}
       saveStatus={saveStatus}
       onSave={saveNow}
       saveLabel="Save"

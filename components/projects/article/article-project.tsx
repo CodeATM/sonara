@@ -6,6 +6,9 @@ import type { Article, ArticleDraft } from "@/types/articles";
 import { useCollectionDetail } from "@/hooks/use-collections";
 import { useArticle, useCreateArticle } from "@/hooks/use-article";
 import { emptyDraft } from "@/lib/article/convert";
+import type { ArticleGenerationResume } from "@/hooks/use-article-generation";
+import { getLatestGeneration } from "@/services/generations";
+import { ARTICLE_PLAN_PROMPT_VERSION, type EditorialPlan } from "@/types/articles";
 import { ArticleGenerationConfig } from "./article-generation-config";
 import { ArticleGenerationState } from "./article-generation-state";
 import { ArticleRegenerateRunner } from "./article-regenerate-runner";
@@ -30,6 +33,17 @@ const DEFAULT_CONFIG: GenerationConfigValues = {
   targetLength: "medium",
 };
 
+/** True when a generation `result` is a materialized editorial blueprint. */
+function isPlanResult(result: unknown): result is EditorialPlan {
+  return (
+    typeof result === "object" &&
+    result !== null &&
+    "workingTitle" in result &&
+    "thesis" in result &&
+    Array.isArray((result as { sections?: unknown }).sections)
+  );
+}
+
 export function ArticleProject({
   project,
   regenerate = false,
@@ -42,6 +56,9 @@ export function ArticleProject({
   const [draft, setDraft] = React.useState<ArticleDraft | null>(null);
   const [currentArticle, setCurrentArticle] = React.useState<Article | null>(null);
   const [focusMode, setFocusMode] = React.useState<boolean>(false);
+  /** Set when an interrupted article flow (plan done / generation live) is restored. */
+  const [resumeState, setResumeState] = React.useState<ArticleGenerationResume | undefined>(undefined);
+  const [resumeChecked, setResumeChecked] = React.useState(false);
 
   // Fetch the source collection details + the project's current draft row.
   const { data: collectionDetail, isLoading: isCollectionLoading } = useCollectionDetail(
@@ -64,6 +81,12 @@ export function ArticleProject({
   // `/article/regenerate` endpoint (reuses stored plan + intent + sources,
   // preserves version history). Only when there is no provenance generation to
   // reuse does it fall back to the full wizard.
+  //
+  // With NO draft yet, don't dump the user at the config screen and force a
+  // second planning call: look up the project's latest article generation and
+  // resume it. A completed editorial-plan run skips straight to the ideation
+  // outline with its stored plan (zero AI calls); a queued/processing/failed
+  // run re-attaches to that same generation id instead of enqueuing a new one.
   const bootstrappedRef = React.useRef(false);
   React.useEffect(() => {
     if (bootstrappedRef.current) return;
@@ -80,8 +103,56 @@ export function ArticleProject({
       setCurrentArticle(article);
       setDraft(article.content);
       setStep("editor");
+      return;
     }
-  }, [article, isArticleLoading, regenerate, isCollectionLoading]);
+
+    void (async () => {
+      try {
+        const planGen = await getLatestGeneration(project.publicId, {
+          type: "article",
+          promptVersion: ARTICLE_PLAN_PROMPT_VERSION,
+        });
+
+        if (planGen) {
+          if (planGen.status === "completed" && isPlanResult(planGen.result)) {
+            setResumeState({ kind: "plan", plan: planGen.result });
+            setStep("generating");
+            setResumeChecked(true);
+            return;
+          }
+          if (
+            planGen.status === "queued" ||
+            planGen.status === "processing" ||
+            planGen.status === "failed"
+          ) {
+            setResumeState({ kind: "live", generationId: planGen.id, step: "planning" });
+            setStep("generating");
+            setResumeChecked(true);
+            return;
+          }
+        }
+
+        // A drafting run could still be in flight even though the plan run
+        // never resolved usefully (e.g. cancelled) — attach to it.
+        const anyGen = await getLatestGeneration(project.publicId, { type: "article" });
+        if (
+          anyGen &&
+          anyGen.status !== "cancelled" &&
+          anyGen.status !== "failed" &&
+          anyGen.status !== "completed"
+        ) {
+          setResumeState({ kind: "live", generationId: anyGen.id, step: "drafting" });
+          setStep("generating");
+          setResumeChecked(true);
+          return;
+        }
+      } catch {
+        // Discovery failed — fall through to the config step.
+      }
+      setResumeChecked(true);
+      setStep("config");
+    })();
+  }, [article, isArticleLoading, regenerate, isCollectionLoading, project.publicId]);
 
   const handleStartManual = React.useCallback(async () => {
     const created = await createArticleMutation.mutateAsync(emptyDraft(project.name));
@@ -101,7 +172,10 @@ export function ArticleProject({
     setStep("editor");
   }, []);
 
-  const loading = isCollectionLoading || (isArticleLoading && !article);
+  const loading =
+    isCollectionLoading ||
+    (isArticleLoading && !article) ||
+    (!article?.content && !resumeChecked && !regenerate);
 
   if (loading) {
     return (
@@ -129,6 +203,7 @@ export function ArticleProject({
           collection={collection}
           tweets={tweets}
           configValues={configValues}
+          initial={resumeState}
           onComplete={handleGenerationComplete}
         />
       )}

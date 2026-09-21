@@ -41,7 +41,20 @@ export interface UseArticleGenerationOptions {
   tweetIds: string[];
   intent: GenerationIntent;
   brief?: string;
+  /**
+   * Lets a remounted production run resume an interrupted flow server-side
+   * instead of re-issuing the planning AI call:
+   *  - `{ kind: "plan", plan }` — a previous planning run already produced the
+   *    blueprint; seed the `ideation` phase directly with it (zero AI calls).
+   *  - `{ kind: "live", generationId, step }` — a previous run is still live
+   *    (or terminally failed); re-attach and poll that same generation.
+   */
+  initial?: ArticleGenerationResume;
 }
+
+export type ArticleGenerationResume =
+  | { kind: "plan"; plan: EditorialPlan }
+  | { kind: "live"; generationId: string; step: "planning" | "drafting" };
 
 export interface UseArticleGenerationResult {
   progress: GenerationProgress;
@@ -79,6 +92,7 @@ export function useArticleGeneration({
   tweetIds,
   intent,
   brief,
+  initial,
 }: UseArticleGenerationOptions): UseArticleGenerationResult {
   const queryClient = useQueryClient();
   const abortRef = React.useRef<AbortController | null>(null);
@@ -88,7 +102,8 @@ export function useArticleGeneration({
   });
   const [plan, setPlan] = React.useState<EditorialPlan | null>(null);
   const [article, setArticle] = React.useState<Article | null>(null);
-  // Which step timed out, so `resume` can re-attach to the right generation.
+  // Which step is being watched/running, so `resume` can re-attach to the
+  // right generation after a timeout (or a fresh mount seeded by `initial`).
   const pendingRef = React.useRef<{
     id: string;
     step: "planning" | "drafting";
@@ -308,6 +323,26 @@ export function useArticleGeneration({
     pendingRef.current = null;
     setProgress({ phase: "idle", progress: 0 });
   }, []);
+
+  // Resume an interrupted flow on a fresh mount (see `UseArticleGenerationOptions.initial`).
+  // Mirrors the `startedRef` pattern below: the cleanup re-arms the guard so the
+  // dev-only StrictMode remount re-attaches; both runs share one generation id,
+  // so the server's fingerprint dedup makes the second poll a no-op.
+  const seededRef = React.useRef(false);
+  React.useEffect(() => {
+    if (seededRef.current || !initial) return;
+    seededRef.current = true;
+    if (initial.kind === "plan") {
+      setPlan(initial.plan);
+      setProgress({ phase: "ideation", progress: 0.45 });
+    } else if (initial.kind === "live") {
+      pendingRef.current = { id: initial.generationId, step: initial.step };
+      void resume();
+    }
+    return () => {
+      seededRef.current = false;
+    };
+  }, [initial, resume]);
 
   React.useEffect(() => {
     return () => abortRef.current?.abort();

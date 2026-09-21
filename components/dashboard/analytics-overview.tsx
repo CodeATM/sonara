@@ -108,7 +108,7 @@ export function AnalyticsOverview({ stats, onNavigate }: AnalyticsOverviewProps)
       <AnalyticsCard
         title="Podcast Projects"
         metric={stats.podcastProjects.total}
-        metadata={`${stats.podcastProjects.drafts} Draft ${stats.podcastProjects.ready} Ready`}
+        metadata={`${stats.podcastProjects.drafts} In progress ${stats.podcastProjects.ready} Ready`}
         icon={<Mic className="h-4.5 w-4.5" />}
         linkText="Continue"
         onLinkClick={() => onNavigate?.("projects")}

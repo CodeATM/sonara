@@ -94,10 +94,10 @@ export function ArticleGenerationConfig({
         <div className="lg:col-span-7 space-y-8">
           <div className="space-y-3">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              Drafting something <span className="text-primary bg-gradient-to-r from-primary to-purple-400 bg-clip-text text-transparent">brilliant</span>?
+              Planning something <span className="text-primary bg-gradient-to-r from-primary to-purple-400 bg-clip-text text-transparent">brilliant</span>?
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Choose how you want to begin. Leverage your curated knowledge base to generate an initial draft, or start with a blank canvas.
+              Choose how you want to begin. Leverage your curated knowledge base to generate your article, or start with a blank canvas.
             </p>
           </div>
 
@@ -136,7 +136,7 @@ export function ArticleGenerationConfig({
                     Generate from Collection
                   </h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Use your saved research and insights to automatically structure and draft an article.
+                    Use your saved research and insights to automatically structure and write an article.
                   </p>
                 </div>
               </div>
@@ -380,7 +380,7 @@ export function ArticleGenerationConfig({
                   {method === "collection" ? (
                     <>
                       <Sparkles className="h-3.5 w-3.5 fill-current" />
-                      Generate Draft
+                      Generate Article
                     </>
                   ) : (
                     "Open Blank Editor"

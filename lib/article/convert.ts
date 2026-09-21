@@ -110,7 +110,7 @@ function blockToHtml(block: ArticleBlock): string {
 export function draftToHtml(draft: ArticleDraft): string {
   const parts: string[] = [];
   parts.push(draft.titleHtml && draft.titleHtml.trim() ? draft.titleHtml : `<h1>${escapeHtml(draft.title)}</h1>`);
-  if (draft.subtitle) parts.push(`<p><em>${escapeHtml(draft.subtitle)}</em></p>`);
+  if (hasDistinctSubtitle(draft)) parts.push(`<p><em>${escapeHtml(draft.subtitle)}</em></p>`);
   parts.push(
     draft.summaryHtml && draft.summaryHtml.trim()
       ? draft.summaryHtml
@@ -127,6 +127,20 @@ export function draftToHtml(draft: ArticleDraft): string {
   }
 
   return parts.join("\n");
+}
+
+/**
+ * Models frequently answer the optional `subtitle` with the same sentence as
+ * the `summary` standing first. Rendering both stacks the identical lines under
+ * the title, so treat an exact (case-insensitive) match as a subtitle
+ * duplicate and skip it.
+ */
+export function hasDistinctSubtitle(
+  draft: Pick<ArticleDraft, "subtitle" | "summary">
+): draft is Pick<ArticleDraft, "subtitle" | "summary"> & { subtitle: string } {
+  if (!draft.subtitle) return false;
+  if (!draft.summary) return true;
+  return draft.subtitle.trim().toLowerCase() !== draft.summary.trim().toLowerCase();
 }
 
 interface ParsedNode {

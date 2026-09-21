@@ -120,6 +120,20 @@ export interface NewsletterResource {
   updatedAt: string;
 }
 
+// ── Preview (server-rendered shared email template) ─────────────────────
+
+/**
+ * The rendered newsletter edition preview. `html` is produced server-side by
+ * the shared `NewsletterEdition` template (the exact markup a send would email)
+ * and rendered in an isolated, sandboxed iframe.
+ */
+export interface NewsletterPreviewResult {
+  html: string;
+  senderName: string;
+  subjectLine: string;
+  previewText: string;
+}
+
 // ── Quality report (deterministic post-generation / post-edit review) ────
 
 export const NEWSLETTER_QUALITY_REPORT_VERSION = "v1" as const;

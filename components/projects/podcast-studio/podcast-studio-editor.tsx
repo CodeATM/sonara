@@ -10,6 +10,7 @@ import type {
   PodcastStudioScript,
 } from "@/types/podcast-studio";
 import { EditorShell } from "@/components/projects/editor-shell";
+import { ProjectStatusActions } from "@/components/projects/project-status-actions";
 import { PodcastStudioReviewPanel } from "./podcast-studio-review";
 import { PodcastStudioVersions } from "./podcast-studio-versions";
 import { ConversationTimeline } from "./conversation-timeline";
@@ -220,6 +221,7 @@ export function PodcastStudioEditor({
       eyebrow="Podcast Project"
       projectName={project.name}
       badge="Studio Script"
+      headerActions={<ProjectStatusActions project={project} />}
       saveStatus={saveStatus}
       onSave={saveNow}
       saveLabel="Save"

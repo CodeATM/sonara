@@ -13,7 +13,7 @@ function tagToStatus(tag: CollectionProjectItem["tag"]): CollectionItem["status"
   switch (tag) {
     case "READY":
       return "ready";
-    case "DRAFTING":
+    case "IN REVIEW":
       return "generating";
     case "PLANNING":
       return "planning";

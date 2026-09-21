@@ -68,7 +68,7 @@ export interface PipelineJob {
 export interface ProjectItem {
   id: string;
   publicId?: string;
-  tag: "DRAFTING" | "READY" | "PLANNING";
+  tag: "IN REVIEW" | "READY" | "PLANNING";
   title: string;
   tweetsCount: number;
   durationEst: string;
@@ -141,7 +141,7 @@ export const mockAnalyticsStats: AnalyticsStats = {
 export const mockProjectItems: ProjectItem[] = [
   {
     id: "proj-1",
-    tag: "DRAFTING",
+    tag: "IN REVIEW",
     title: "The Naval Almanac Vol 2",
     tweetsCount: 124,
     durationEst: "45m audio est.",
@@ -174,7 +174,7 @@ export const mockProjectItems: ProjectItem[] = [
 export const mockCollectionProjects: CollectionProjectItem[] = [
   {
     id: "proj-1",
-    tag: "DRAFTING",
+    tag: "IN REVIEW",
     title: "The Naval Almanac Vol 2",
     tweetsCount: 124,
     durationEst: "45m audio est.",
@@ -240,11 +240,11 @@ export const mockCollections: CollectionItem[] = [
     generationHistory: [
       {
         id: "gen-1-1",
-        filename: "Naval_Almanac_V2_Draft1.mp3",
+        filename: "Naval_Almanac_V2_Episode1.mp3",
         duration: "12:45",
         date: "2026-08-04T18:30:00Z",
         status: "completed",
-        url: "/audio/naval-draft-1.mp3",
+        url: "/audio/naval-episode-1.mp3",
       },
       {
         id: "gen-1-2",

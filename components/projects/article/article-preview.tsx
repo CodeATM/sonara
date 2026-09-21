@@ -143,7 +143,7 @@ export function ArticlePreview({
               <div className="text-left leading-none font-sans">
                 <p className="font-bold text-xs text-foreground">{byline}</p>
                 <span className="text-[10px] text-muted-foreground mt-1 block">
-                  Drafted from {project.collection?.name ?? "source collection"}
+                  Generated from {project.collection?.name ?? "source collection"}
                 </span>
               </div>
             </div>
@@ -164,7 +164,7 @@ export function ArticlePreview({
 
             {citations.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No tweet sources are referenced in this draft yet. Insert sources from the collection to build the citation list.
+                No tweet sources are referenced in this article yet. Insert sources from the collection to build the citation list.
               </p>
             ) : (
               <div className="space-y-3">

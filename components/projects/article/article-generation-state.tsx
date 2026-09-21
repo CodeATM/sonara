@@ -9,7 +9,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Check, Loader2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useArticleGeneration, type GenerationPhase } from "@/hooks/use-article-generation";
+import {
+  useArticleGeneration,
+  type GenerationPhase,
+  type ArticleGenerationResume,
+} from "@/hooks/use-article-generation";
 import type { GenerationConfigValues } from "./article-project";
 import { ArticleIdeation } from "./article-ideation";
 
@@ -18,6 +22,8 @@ export interface ArticleGenerationStateProps {
   collection?: Collection;
   tweets: Tweet[];
   configValues: GenerationConfigValues;
+  /** When resuming an interrupted flow, skip the planning AI call. */
+  initial?: ArticleGenerationResume;
   onComplete: (article: Article) => void;
 }
 
@@ -27,23 +33,26 @@ interface Step {
   status: "idle" | "running" | "done";
 }
 
+// Checklist mirrors the backend's real pipeline: the worker builds the
+// context pack (`creating-draft`), the editorial planner runs one AI call to
+// identify themes/angles and persist the plan (`planning`), then the
+// full-draft generator writes the units and assembles the draft (`drafting`).
 const INITIAL_STEPS: Step[] = [
-  { id: "read", label: "Reading collection", status: "idle" },
-  { id: "process", label: "Processing tweets", status: "idle" },
-  { id: "themes", label: "Identifying themes", status: "idle" },
-  { id: "connect", label: "Connecting related ideas", status: "idle" },
-  { id: "outline", label: "Building article outline", status: "idle" },
-  { id: "write", label: "Writing article draft", status: "idle" },
+  { id: "sources", label: "Preparing sources & evidence", status: "idle" },
+  { id: "plan", label: "Identifying themes & angles", status: "idle" },
+  { id: "blueprint", label: "Building the editorial plan", status: "idle" },
+  { id: "draft", label: "Writing the article sections", status: "idle" },
+  { id: "assemble", label: "Assembling the final article", status: "idle" },
 ];
 
 function runningIndexFor(phase: GenerationPhase): number {
   switch (phase) {
     case "creating-draft":
-      return 0; // read
+      return 0; // sources / context pack
     case "planning":
-      return 1; // process
+      return 1; // editorial-planning AI call
     case "drafting":
-      return 5; // write
+      return 3; // full-draft unit generation
     default:
       return -1; // idle / ideation / done / failed
   }
@@ -65,6 +74,7 @@ export function ArticleGenerationState({
   collection,
   tweets,
   configValues,
+  initial,
   onComplete,
 }: ArticleGenerationStateProps) {
   const onCompleteRef = React.useRef(onComplete);
@@ -85,19 +95,26 @@ export function ArticleGenerationState({
     collectionId: collection?.publicId ?? project.collectionId,
     tweetIds: tweets.map((t) => t.publicId),
     intent,
+    initial,
   });
 
-  // Kick off planning on mount. `startPlanning`'s identity is NOT stable
-  // (it closes over `intent`/`tweetIds` recreated each render), so depend on
-  // nothing and call through a ref. One-shot via `startedRef`, which the
-  // cleanup resets: under React 18 StrictMode the dev-only mount → cleanup →
-  // remount sequence then starts a SECOND, un-aborted poll. That second call
-  // is safe — the server's input-fingerprint dedup reuses the same generation.
+  // Kick off planning on mount — UNLESS resuming an interrupted flow, in which
+  // case the hook seeds itself (`initial.kind === "plan"` lands on ideation,
+  // `"live"` re-attaches to the existing generation). `startPlanning`'s
+  // identity is NOT stable (it closes over `intent`/`tweetIds` recreated each
+  // render), so depend on nothing and call through a ref. One-shot via
+  // `startedRef`, which the cleanup resets: under React 18 StrictMode the
+  // dev-only mount → cleanup → remount sequence then starts a SECOND,
+  // un-aborted poll. That second call is safe — the server's input-fingerprint
+  // dedup reuses the same generation.
   const startPlanningRef = React.useRef(startPlanning);
   startPlanningRef.current = startPlanning;
+  const initialRef = React.useRef(initial);
+  initialRef.current = initial;
   const startedRef = React.useRef(false);
   React.useEffect(() => {
     if (startedRef.current) return;
+    if (initialRef.current) return;
     startedRef.current = true;
     void startPlanningRef.current();
     return () => {
@@ -165,10 +182,10 @@ export function ArticleGenerationState({
               </h2>
               <p className="text-xs text-muted-foreground max-w-xs mt-1">
                 {isFailed
-                  ? "We couldn't finish the article draft. Please try again."
+                  ? "We couldn't finish the article. Please try again."
                   : isTimeout
                     ? "The article is still being written in the background — this screen just lost the live connection. Keep checking, or leave and return later."
-                    : "Running the two-pass pipeline: editorial planning, then drafting from the plan."}
+                    : "Running the two-pass pipeline: editorial planning, then generating from the plan."}
               </p>
             </div>
           </div>
@@ -246,7 +263,7 @@ export function ArticleGenerationState({
 
           {!isRunning && !isFailed && !isTimeout && (
             <p className="text-center text-[11px] text-muted-foreground font-semibold">
-              Draft complete — opening editor...
+              Article complete — opening editor...
             </p>
           )}
         </CardContent>

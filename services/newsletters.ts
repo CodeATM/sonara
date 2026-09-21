@@ -1,6 +1,7 @@
 import { apiClient } from "@/services/api-client";
 import type {
   NewsletterDraft,
+  NewsletterPreviewResult,
   NewsletterQualityReport,
   NewsletterResource,
 } from "@/types/newsletter";
@@ -84,4 +85,19 @@ export async function materializeNewsletter(
   const response = await apiClient.post<unknown>(`/projects/${projectId}/newsletter/materialize`);
   const data = unwrap<{ newsletter: NewsletterResource }>(response.data);
   return data.newsletter;
+}
+
+/**
+ * POST /api/projects/:projectId/newsletter/preview — render the current (live)
+ * edition with the shared server-side email template. Returns the exact HTML a
+ * recipient would receive by email.
+ */
+export async function previewNewsletter(
+  projectId: string,
+  content: NewsletterDraft,
+): Promise<NewsletterPreviewResult> {
+  const response = await apiClient.post<unknown>(`/projects/${projectId}/newsletter/preview`, {
+    content,
+  });
+  return unwrap<NewsletterPreviewResult>(response.data);
 }

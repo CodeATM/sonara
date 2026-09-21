@@ -95,7 +95,7 @@ export function ArticleVersions({
 
       {!isLoading && !isError && versions.length === 0 && (
         <p className="text-xs text-muted-foreground py-6 text-center italic">
-          No generated versions yet. Run the generation pipeline to create the first draft.
+          No generated versions yet. Run the generation pipeline to create the first version.
         </p>
       )}
 
@@ -160,7 +160,7 @@ function VersionCard({
           </div>
           <div className="min-w-0 leading-tight">
             <p className="font-bold text-xs text-foreground truncate">
-              {version.title || "Untitled draft"}
+              {version.title || "Untitled article"}
             </p>
             <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1">
               <Clock className="h-3 w-3" />
@@ -203,7 +203,7 @@ function VersionCard({
             variant="ghost"
             onClick={() => onView(version.result!)}
             className="h-6.5 text-[10px] px-2 font-bold text-foreground hover:bg-secondary/40 rounded gap-0.5 cursor-pointer flex-1"
-            title="Load this draft into the editor"
+            title="Load this version into the editor"
           >
             <Eye className="h-3 w-3" />
             View
@@ -213,7 +213,7 @@ function VersionCard({
             variant="ghost"
             onClick={() => onSaveAsCurrent(version.result!)}
             className="h-6.5 text-[10px] px-2 font-bold text-primary hover:bg-primary/5 rounded border border-transparent hover:border-primary/20 gap-0.5 cursor-pointer flex-1"
-            title="Save this draft as the current draft"
+            title="Save this version as the current article"
           >
             <BookmarkCheck className="h-3 w-3" />
             Save as Current

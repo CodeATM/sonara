@@ -206,6 +206,11 @@
     height: 8px;
   }
 
+  /* Ideation outline inputs: no webkit scrollbar at all. */
+  .article-ideation :is(input, textarea)::-webkit-scrollbar {
+    display: none;
+  }
+
   ::-webkit-scrollbar-track {
     background: transparent;
   }

@@ -13,14 +13,10 @@ import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import { AnalyticsOverview } from "@/components/dashboard/analytics-overview";
 import { ContinueWorking } from "@/components/dashboard/continue-working";
 import { RecentContent } from "@/components/dashboard/recent-content";
-import { ActivePipeline } from "@/components/dashboard/active-pipeline";
-import { GrowthChart } from "@/components/dashboard/growth-chart";
-import { CopilotInsights } from "@/components/dashboard/copilot-insights";
 
 // Mock Data (pipeline remains mock; tweets/collections come from the store)
 import {
   mockAnalyticsStats,
-  mockPipelineJob,
   ProjectItem,
   CollectionItem,
   AnalyticsStats,
@@ -54,15 +50,13 @@ const SUBTYPE_LABEL: Record<ProjectType, string> = {
 
 const STATUS_TAG: Record<ProjectStatus, ProjectItem["tag"]> = {
   planning: "PLANNING",
-  active: "DRAFTING",
-  in_review: "DRAFTING",
+  in_review: "IN REVIEW",
   completed: "READY",
   archived: "PLANNING",
 };
 
 const STATUS_PROGRESS: Record<ProjectStatus, number> = {
   planning: 0,
-  active: 60,
   in_review: 85,
   completed: 100,
   archived: 100,
@@ -129,6 +123,19 @@ export default function DashboardPage() {
       ? analyticsData.tweets.daily.map((d) => d.count)
       : mockAnalyticsStats.tweetsCollected.history;
 
+    // ── Real project-derived AI Generations + Podcast stats ──
+    const realProjects = projectsData?.items ?? [];
+    const aiTotal = realProjects.reduce((acc, p) => acc + (p.outputCount ?? 0), 0);
+    const aiRunning = realProjects.filter((p) => p.status === "in_review").length;
+    const aiCompleted = aiTotal >= 0 ? Math.max(aiTotal, 0) : 0;
+    const podcastProjectsReal = realProjects.filter((p) => p.type === "podcast");
+    const podcastReady = podcastProjectsReal.filter(
+      (p) => p.status === "completed"
+    ).length;
+    const podcastDraft = podcastProjectsReal.filter(
+      (p) => p.status === "planning" || p.status === "in_review"
+    ).length;
+
     return {
       ...mockAnalyticsStats,
       tweetsCollected: {
@@ -137,6 +144,18 @@ export default function DashboardPage() {
         todayChange: analyticsData?.tweets.savedToday ?? recentTweets,
         trendPercentage: analyticsData?.tweets.trend7d ?? mockAnalyticsStats.tweetsCollected.trendPercentage,
         history,
+      },
+      aiGenerations: {
+        total: aiTotal,
+        completed: aiCompleted,
+        failed: 0,
+        runningCount: aiRunning,
+        progress: aiTotal > 0 ? Math.min(100, Math.round((aiRunning / aiTotal) * 100)) : 0,
+      },
+      podcastProjects: {
+        total: podcastProjectsReal.length,
+        drafts: podcastDraft,
+        ready: podcastReady,
       },
 collections: {
         total: analyticsData?.collections.total ?? collections.length,
@@ -211,7 +230,7 @@ const handleReviewProject = (project: ProjectItem) => {
       <DashboardHero
         userName={user.name}
         newTweetsCount={recentTweets}
-        draftsCount={2}
+        inReviewCount={2}
         onContinueProject={() => handleContinueProject()}
         onNewProject={handleNewProject}
       />
@@ -250,30 +269,15 @@ const handleReviewProject = (project: ProjectItem) => {
       )}
 
       {/* ── Bottom Grid Layout ──────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 items-start">
+      <div className="grid grid-cols-1 gap-8 items-start">
         
-        {/* Left Column (lg:col-span-2) - Chart & Recent Tweets */}
-        <div className="lg:col-span-2 flex flex-col gap-8">
-          {/* Growth & Activity Line Chart */}
-          <GrowthChart />
-
+        {/* Left Column (lg:col-span-2) - Recent Tweets */}
+        <div className="flex flex-col gap-8">
           {/* Recent Captures Inbox */}
           <RecentContent
             tweets={dashboardRecentTweets}
             onManageFeeds={() => router.push("/dashboard/settings")}
           />
-        </div>
-
-        {/* Right Column (lg:col-span-1) - Active Pipeline & Insights */}
-        <div className="lg:col-span-1 flex flex-col gap-8">
-          {/* Active Job Tracker */}
-          <ActivePipeline
-            job={mockPipelineJob}
-            onViewAll={() => router.push("/dashboard/queue")}
-          />
-
-          {/* Copilot Insights Recommendations */}
-          <CopilotInsights />
         </div>
 
       </div>

@@ -1,17 +1,14 @@
 "use client";
 
-import React, { createContext, useContext } from "react";
+import { useBreadcrumbStore } from "@/stores/breadcrumb-store";
 
-interface BreadcrumbContextValue {
-  labels: Record<string, string>;
-  setLabel: (path: string, label: string) => void;
-}
+export { useBreadcrumbStore } from "@/stores/breadcrumb-store";
 
-export const BreadcrumbContext = createContext<BreadcrumbContextValue>({
-  labels: {},
-  setLabel: () => {},
-});
-
+/**
+ * Compatibility shim. Breadcrumb labels now live in a Zustand store at
+ * `@/stores/breadcrumb-store`; this hook is kept so existing imports keep
+ * working during the migration.
+ */
 export function useSetBreadcrumbLabel() {
-  return useContext(BreadcrumbContext).setLabel;
+  return useBreadcrumbStore((state) => state.setLabel);
 }

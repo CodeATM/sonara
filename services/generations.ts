@@ -35,4 +35,22 @@ export async function getGeneration(id: string): Promise<Generation> {
   return data.generation;
 }
 
+/**
+ * `GET /api/generations/latest` — the newest generation for a project
+ * (optionally narrowed by `type` / `promptVersion`). Returns `null` when no
+ * matching generation exists; used to resume an interrupted article flow
+ * without re-spending tokens.
+ */
+export async function getLatestGeneration(
+  projectId: string,
+  opts?: { type?: Generation["type"]; promptVersion?: string },
+): Promise<Generation | null> {
+  const params = new URLSearchParams({ projectId });
+  if (opts?.type) params.set("type", opts.type);
+  if (opts?.promptVersion) params.set("promptVersion", opts.promptVersion);
+  const response = await apiClient.get<unknown>(`/generations/latest?${params.toString()}`);
+  const data = unwrap<{ generation: Generation | null }>(response.data);
+  return data.generation;
+}
+
 export type { Generation };

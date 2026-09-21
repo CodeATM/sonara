@@ -40,7 +40,7 @@ const EXPORT_OPTIONS: ExportOption[] = [
   { format: "markdown", label: "Markdown", hint: ".md", icon: FileCode2 },
   { format: "html", label: "HTML", hint: "Standalone page", icon: FileCode2 },
   { format: "text", label: "Plain Text", hint: ".txt", icon: AlignLeft },
-  { format: "json", label: "JSON", hint: "Raw draft", icon: FileJson },
+  { format: "json", label: "JSON", hint: "Raw content", icon: FileJson },
 ];
 
 export interface ArticleExportMenuProps {

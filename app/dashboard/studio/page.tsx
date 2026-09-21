@@ -28,7 +28,7 @@ export default function StudioPage() {
           Convert selected text segments or collections into high-fidelity speech synthesis.
         </p>
         <Button className="bg-primary text-primary-foreground font-semibold px-5 rounded-lg">
-          Generate Audio Draft
+          Generate Audio Preview
         </Button>
       </div>
     </PageContainer>

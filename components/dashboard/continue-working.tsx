@@ -41,7 +41,6 @@ export function ContinueWorking({
             key={proj.id}
             project={proj}
             onAction={onProjectAction}
-            onRegenerate={onProjectRegenerate}
           />
         ))}
 

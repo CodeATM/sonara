@@ -259,7 +259,7 @@ function CollectionsPageContent() {
               <Label className="text-xs font-semibold">Cover Style</Label>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: "pattern", label: "Abstract Pattern", desc: "Blueprint drafting lines" },
+                  { id: "pattern", label: "Abstract Pattern", desc: "Blueprint sketch lines" },
                   { id: "avatars", label: "Creator Avatars", desc: "Twitter profiles stack" },
                   { id: "artwork", label: "Topic Artwork", desc: "Editorial library graphics" },
                   { id: "media", label: "Media Thumbnail", desc: "Images extracted from tweets" }

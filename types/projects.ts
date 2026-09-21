@@ -12,7 +12,6 @@ export type ProjectType =
 /** Project lifecycle states, mirroring the server `ProjectStatus` enum. */
 export type ProjectStatus =
   | "planning"
-  | "active"
   | "in_review"
   | "completed"
   | "archived";

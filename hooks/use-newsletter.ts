@@ -4,12 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/services/query-factory";
 import {
   getNewsletter,
+  previewNewsletter,
   regenerateNewsletter,
   saveNewsletter,
   validateNewsletter,
 } from "@/services/newsletters";
 import type {
   NewsletterDraft,
+  NewsletterPreviewResult,
   NewsletterQualityReport,
   NewsletterResource,
 } from "@/types/newsletter";
@@ -81,4 +83,18 @@ export function useRegenerateNewsletter() {
   });
 }
 
-export type { NewsletterResource, NewsletterQualityReport };
+/**
+ * Renders the current edition through the shared server-side email template.
+ * A mutation (POST render on open) so the latest live draft — including any
+ * unsaved editor changes — is always what gets previewed.
+ */
+export function useNewsletterPreview(projectId: string | undefined) {
+  return useMutation({
+    mutationFn: (content: NewsletterDraft): Promise<NewsletterPreviewResult> => {
+      if (!projectId) throw new Error("Missing project id");
+      return previewNewsletter(projectId, content);
+    },
+  });
+}
+
+export type { NewsletterResource, NewsletterPreviewResult, NewsletterQualityReport };

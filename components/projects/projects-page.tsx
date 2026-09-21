@@ -96,10 +96,9 @@ interface StatusMeta {
 }
 
 const STATUS_META: Record<ProjectStatus, StatusMeta> = {
-  planning: { label: "Draft", badgeVariant: "outline", dotClass: "bg-muted-foreground" },
-  active: { label: "In Progress", badgeVariant: "warning", dotClass: "bg-warning" },
+  planning: { label: "Planning", badgeVariant: "outline", dotClass: "bg-muted-foreground" },
   in_review: { label: "In Review", badgeVariant: "secondary", dotClass: "bg-primary" },
-  completed: { label: "Published", badgeVariant: "success", dotClass: "bg-success" },
+  completed: { label: "Completed", badgeVariant: "success", dotClass: "bg-success" },
   archived: { label: "Archived", badgeVariant: "outline", dotClass: "bg-muted-foreground/50" },
 };
 
@@ -508,11 +507,9 @@ export function ProjectsPage() {
 
   // Status tab counts
   const allCount = data?.items?.length ?? 0;
-  const draftsCount = data?.items?.filter((p) => p.status === "planning").length ?? 0;
-  const inProgressCount = data?.items?.filter(
-    (p) => p.status === "active" || p.status === "in_review",
-  ).length ?? 0;
-  const publishedCount = data?.items?.filter((p) => p.status === "completed").length ?? 0;
+  const planningCount = data?.items?.filter((p) => p.status === "planning").length ?? 0;
+  const inReviewCount = data?.items?.filter((p) => p.status === "in_review").length ?? 0;
+  const completedCount = data?.items?.filter((p) => p.status === "completed").length ?? 0;
 
   function handleOpenProject(project: Project) {
     router.push(`/dashboard/projects/${project.publicId ?? project.id}`);
@@ -534,18 +531,17 @@ export function ProjectsPage() {
 
   const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
     { value: "all", label: "All Statuses" },
-    { value: "planning", label: "Draft" },
-    { value: "active", label: "In Progress" },
+    { value: "planning", label: "Planning" },
     { value: "in_review", label: "In Review" },
-    { value: "completed", label: "Published" },
+    { value: "completed", label: "Completed" },
     { value: "archived", label: "Archived" },
   ];
 
   const STATUS_TAB_ITEMS = [
     { label: "All Projects", count: allCount, filter: "all" as StatusFilter },
-    { label: "Drafts", count: draftsCount, filter: "planning" as StatusFilter },
-    { label: "In Progress", count: inProgressCount, filter: "active" as StatusFilter },
-    { label: "Published", count: publishedCount, filter: "completed" as StatusFilter },
+    { label: "Planning", count: planningCount, filter: "planning" as StatusFilter },
+    { label: "In Review", count: inReviewCount, filter: "in_review" as StatusFilter },
+    { label: "Completed", count: completedCount, filter: "completed" as StatusFilter },
   ];
 
   return (
