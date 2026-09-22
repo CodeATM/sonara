@@ -1,8 +1,16 @@
+import { env } from "@/lib/env";
+
+/**
+ * Public site metadata, used only for SEO/metadata (server components). Values
+ * derive from the validated client-safe environment (`NEXT_PUBLIC_APP_URL`).
+ * Never add secret or per-user data here — this object shape can end up in
+ * rendered HTML metadata.
+ */
 export const siteConfig = {
   name: "Sonara",
   description:
     "Next-generation audio, podcasting, and media processing platform dashboard.",
-  url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  url: env.NEXT_PUBLIC_APP_URL,
   ogImage: "https://sonara.app/og.png",
   links: {
     github: "https://github.com/sonara/sonara",
@@ -15,6 +23,6 @@ export const siteConfig = {
       { title: "Documentation", href: "#docs", icon: "BookOpen" },
     ],
   },
-};
+} as const;
 
 export type SiteConfig = typeof siteConfig;

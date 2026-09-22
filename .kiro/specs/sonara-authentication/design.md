@@ -381,7 +381,7 @@ END PROCEDURE
 - `formData.email` is a valid email string (non-empty, RFC 5322 format)
 - `formData.password` is a non-empty string
 - Network is available
-- `apiClient` is properly configured with `NEXT_PUBLIC_API_URL`
+- The dashboard's `apiClient` targets the same-origin `/api/*` proxy (the Next rewrite forwards to the backend); there is deliberately no `NEXT_PUBLIC_API_URL`
 
 **Postconditions:**
 - On success: user is navigated to `/dashboard`; session cookie is set by server

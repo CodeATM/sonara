@@ -19,16 +19,17 @@ This document covers local setup, environment configuration, available scripts, 
    ```
 2. Verify local environment variables in `.env.local`:
    ```env
-   NEXT_PUBLIC_APP_NAME="Sonara Dashboard"
    NEXT_PUBLIC_APP_URL="http://localhost:3000"
-   # Backend the /api/* proxy rewrites to (the local ThreadPod server):
+   # Server-only — backend the /api/* proxy rewrites to (the local ThreadPod server):
    API_PROXY_TARGET="http://localhost:5000"
    ```
-   > **Do NOT set `NEXT_PUBLIC_API_URL`.** The dashboard always calls its own
-   > same-origin `/api/*`, which Next rewrites to the backend. Setting it makes
-   > the browser go cross-origin and silently breaks cookie auth. It works on
-   > any port (`localhost:3000` or `:3001`); the backend allows the dashboard
-   > origin via `DASHBOARD_URL` (see `Server/.env.example`).
+   > **Client-safe vs server-only.** Only `NEXT_PUBLIC_APP_URL` may carry a
+   > `NEXT_PUBLIC_` prefix — those values are inlined into the browser bundle.
+   > Everything else stays server-only with no public prefix. Never add secrets
+   > (API keys, database URLs, tokens, proxy targets) with a `NEXT_PUBLIC_`
+   > prefix. Run `npm run check:env` to verify. The dashboard always calls its
+   > same-origin `/api/*`, which Next rewrites to the backend, so there is no
+   > `NEXT_PUBLIC_API_URL` (see `docs/ENVIRONMENT.md`).
 
 ---
 

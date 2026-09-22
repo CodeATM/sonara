@@ -1,12 +1,21 @@
 import { z } from "zod";
 
+/**
+ * CLIENT-SAFE environment variables ONLY.
+ *
+ * Next.js inlines any `NEXT_PUBLIC_*` value into the browser bundle the moment
+ * it is read in client code. This schema is therefore the single approved
+ * allowlist of values that are safe for end users to see and are read from
+ * client-side bundles.
+ *
+ * Anything secret (API keys, database URLs, tokens, proxy targets, credentials)
+ * must NEVER carry a `NEXT_PUBLIC_` prefix and must NEVER be added here. Server-
+ * only variables stay in `next.config.ts` / `Server/.env.example` and are only
+ * ever accessed from server-side code. Keep this list as small as possible.
+ */
 export const envSchema = z.object({
-  NEXT_PUBLIC_APP_NAME: z.string().default("Sonara Dashboard"),
+  /** Public origin of the dashboard (metadata/OAuth redirect building). */
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
-  // Deprecated — the dashboard always calls the same-origin /api proxy. Kept
-  // optional so removing it from env files is safe; set it to a full origin
-  // ONLY if you deliberately bypass the proxy (not recommended).
-  NEXT_PUBLIC_API_URL: z.string().url().optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 
