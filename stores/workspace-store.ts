@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ApiError } from "@/services/api-client";
 import { TweetItem, CollectionItem, mockTweets, mockCollections } from "@/lib/mock-dashboard-data";
 import { mapApiTweetToItem } from "@/lib/tweet-mapper";
+import { mapApiCollectionToItem } from "@/lib/collection-mapper";
 import * as TweetService from "@/services/tweets";
 import * as CollectionService from "@/services/collections";
 import * as TagService from "@/services/tags";
@@ -94,7 +95,11 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         const apiTweets = tweetResult.items.map((tweet) =>
           mapApiTweetToItem(tweet, (id) => nameById.get(id))
         );
-        set({ tweets: apiTweets });
+        const apiCollections = collectionResult.items.map(mapApiCollectionToItem);
+        // Collections must be synced too — otherwise the demo/mock fallback
+        // created below stays on screen after a real (possibly empty) server
+        // load, e.g. showing "The Naval Almanac" to a user with no collections.
+        set({ tweets: apiTweets, collections: apiCollections });
         return apiTweets;
       };
 

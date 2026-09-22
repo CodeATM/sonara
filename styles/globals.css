@@ -196,6 +196,11 @@
     font-family: var(--font-dm-sans), system-ui, sans-serif;
     color-scheme: dark light;
     font-size: 16.8px;
+    /* Clip (not "hidden") so horizontal overflow never creates a scroll
+       container — that breaks position: fixed/sticky (iOS Safari repositions
+       the fixed landing header mid-scroll) and hides clipped content. */
+    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
@@ -203,6 +208,8 @@
     color: var(--foreground);
     font-feature-settings: "rlig" 1, "calt" 1;
     overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   /* Custom scrollbars */
@@ -228,6 +235,17 @@
 
   ::-webkit-scrollbar-thumb:hover {
     opacity: 0.4;
+  }
+
+  /* Scrollable rows (project status tabs, etc.) that should not show a
+     horizontal scrollbar — still swipeable on touch. */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   /* Focus ring styling */

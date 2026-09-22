@@ -387,7 +387,7 @@ export function OutputDemos() {
           className="mt-12 flex justify-center"
         >
           <div
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-card p-1"
+            className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border border-border bg-card p-1"
             role="tablist"
             aria-label="Output formats"
           >

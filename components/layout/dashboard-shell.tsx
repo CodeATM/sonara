@@ -23,11 +23,13 @@ import {
   ChevronRight,
   ChevronLeft,
   User,
+  Plus,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { ThemeToggle } from "./theme-toggle";
 import { Logo } from "./logo";
 import { Button } from "@/components/ui/button";
+import { NewProjectDialog } from "@/components/projects/new-project-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -56,6 +58,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
   const { user, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = React.useState(false);
   const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const breadcrumbLabels = useBreadcrumbStore((state) => state.labels);
 
   const mainNavItems = [
@@ -491,9 +494,11 @@ export function DashboardShell({ children }: DashboardShellProps) {
               {/* Create CTA Button */}
               <Button
                 size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary/95 font-semibold text-xs h-8 px-3.5 rounded-lg shadow-sm shrink-0 cursor-pointer"
+                onClick={() => setIsCreateOpen(true)}
+                className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/95 font-semibold text-xs h-8 px-3.5 rounded-lg shadow-sm shrink-0 cursor-pointer"
               >
-                + Create
+                <Plus className="h-3.5 w-3.5" />
+                Create
               </Button>
             </div>
           </header>
@@ -504,6 +509,9 @@ export function DashboardShell({ children }: DashboardShellProps) {
           </main>
         </div>
       </div>
+
+      {/* Create Project Modal (top-bar "+ Create") */}
+      <NewProjectDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
     </TooltipProvider>
   );
 }

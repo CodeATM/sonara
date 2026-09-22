@@ -567,7 +567,7 @@ export function ProjectsPage() {
 
       {/* Status tabs */}
       {!isLoading && !isError && (
-        <div className="flex items-center gap-0 border-b border-border/30 overflow-x-auto">
+        <div className="flex items-center gap-0 border-b border-border/30 overflow-x-auto no-scrollbar">
           {STATUS_TAB_ITEMS.map(({ label, count, filter }) => (
             <button
               key={filter}
