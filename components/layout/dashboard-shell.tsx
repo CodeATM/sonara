@@ -420,23 +420,66 @@ export function DashboardShell({ children }: DashboardShellProps) {
                 <div className="flex flex-col gap-1 border-b border-border/10 pb-3">
                   {renderNavLinks(bottomNavItems)}
                 </div>
-                <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-sidebar-accent/50 cursor-pointer transition-colors group">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar className="h-8 w-8 border border-border/20 shrink-0">
-                      <AvatarFallback className="bg-primary/10 text-primary-foreground text-xs font-bold">
-                        {userInitials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col text-left min-w-0 leading-none">
-                      <span className="text-xs font-semibold text-foreground truncate">
-                        {user?.name || "Alex Rivera"}
-                      </span>
-                      <span className="text-[9px] text-muted-foreground font-medium mt-1 truncate">
-                        PRO &bull; 850/1000 AI Cr...
-                      </span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-sidebar-accent/50 cursor-pointer transition-colors group">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar className="h-8 w-8 border border-border/20 shrink-0">
+                          <AvatarFallback className="bg-primary/10 text-primary-foreground text-xs font-bold">
+                            {userInitials}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col text-left min-w-0 leading-none">
+                          <span className="text-xs font-semibold text-foreground truncate">
+                            {user?.name || "Alex Rivera"}
+                          </span>
+                          <span className="text-[9px] text-muted-foreground font-medium mt-1 truncate">
+                            PRO &bull; 850/1000 AI Cr...
+                          </span>
+                        </div>
+                      </div>
+                      <MoreVertical className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
                     </div>
-                  </div>
-                </div>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    <div className="flex items-center gap-2.5 p-2">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="bg-primary/10 text-primary-foreground text-xs font-bold">
+                          {userInitials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col leading-none">
+                        <span className="text-xs font-semibold text-foreground">
+                          {user?.name || "Alex Rivera"}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground truncate max-w-[150px] mt-0.5">
+                          {user?.email || "alex@example.com"}
+                        </span>
+                      </div>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href="/dashboard/settings"
+                        onClick={() => setIsMobileOpen(false)}
+                        className="cursor-pointer gap-2.5"
+                      >
+                        <User className="h-4 w-4 text-muted-foreground" />
+                        <span>Profile Settings</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setIsMobileOpen(false);
+                        logout();
+                      }}
+                      className="text-destructive focus:text-destructive cursor-pointer gap-2.5"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>Sign Out</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </div>
