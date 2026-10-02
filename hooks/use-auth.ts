@@ -8,7 +8,12 @@ import * as AuthService from "@/services/auth";
 import { ApiError, SESSION_EXPIRED_EVENT, isSessionDefinitelyDead } from "@/services/api-client";
 import type { AuthUser } from "@/types/auth";
 
-const AUTH_QUERY_KEY = ["auth", "me"] as const;
+/**
+ * Cache key for the session probe. Exported so non-redirecting consumers
+ * (e.g. the live tweet poller) can read whether a session exists without
+ * mounting the full `useAuth` hook and its side effects.
+ */
+export const AUTH_QUERY_KEY = ["sonara", "auth", "me"] as const;
 
 // Several consumers mount `useAuth` at once (dashboard + shell). Debounce the
 // redirect so multiple listeners firing in the same tick show one toast.

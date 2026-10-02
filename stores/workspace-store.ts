@@ -40,6 +40,7 @@ export interface WorkspaceState {
 
   // Sync
   refreshTweets: () => Promise<void>;
+  silentRefreshTweets: () => Promise<void>;
 
   // Collection operations
   createCollection: (
@@ -76,11 +77,34 @@ async function resolveTagIds(tagNames: string[]): Promise<string[]> {
     .filter((id): id is string => Boolean(id));
 }
 
+/**
+ * Count of optimistic mutations currently awaiting a server response.
+ *
+ * The live poller must not write while this is non-zero: a poll that lands
+ * between the optimistic `set` and the server accepting the change would
+ * overwrite the user's action with the pre-mutation state, making the UI
+ * flicker back. Skipping the tick costs nothing — the next one lands 10s later
+ * with the settled server state.
+ */
+let pendingMutations = 0;
+
 export const useWorkspaceStore = create<WorkspaceState>()(
   persist(
     (set, get) => {
-      const invalidateTweets = () =>
-        getQueryClient().invalidateQueries({ queryKey: queryKeys.tweets.all() });
+      /**
+       * Post-mutation reconciliation.
+       *
+       * Previously this invalidated `queryKeys.tweets.all()`, but no query was
+       * ever registered under that key, so it was a no-op: after a favorite or
+       * archive the optimistic value stood until the next full page load.
+       * Now it refetches the store itself and invalidates collection queries
+       * (whose detail payloads embed tweets), so the optimistic write is
+       * confirmed against the server promptly.
+       */
+      const invalidateTweets = () => {
+        void get().silentRefreshTweets();
+        getQueryClient().invalidateQueries({ queryKey: queryKeys.collections.all() });
+      };
       const invalidateCollections = () =>
         getQueryClient().invalidateQueries({ queryKey: queryKeys.collections.all() });
       const invalidateTags = () =>
@@ -104,6 +128,42 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       };
 
       /**
+       * True when a server snapshot differs from what the UI is showing in a
+       * way the user can actually perceive.
+       *
+       * `timeAgo` is deliberately excluded: it is derived from `Date.now()` on
+       * every map, so it changes on literally every poll. Including it would
+       * make each tick look like a change and re-render every tweet row in the
+       * library forever, with no visible benefit.
+       */
+      const hasVisibleTweetChange = (next: TweetItem[], current: TweetItem[]) => {
+        if (next.length !== current.length) return true;
+        const byId = new Map(current.map((t) => [t.id, t]));
+        return next.some((tweet) => {
+          const prev = byId.get(tweet.id);
+          if (!prev) return true;
+          return (
+            prev.isFavorite !== tweet.isFavorite ||
+            prev.isArchived !== tweet.isArchived ||
+            prev.collectionId !== tweet.collectionId ||
+            prev.content !== tweet.content ||
+            prev.capturedAt !== tweet.capturedAt ||
+            prev.tags.length !== tweet.tags.length ||
+            prev.tags.some((tag, i) => tag !== tweet.tags[i])
+          );
+        });
+      };
+
+      const hasVisibleCollectionChange = (next: CollectionItem[], current: CollectionItem[]) => {
+        if (next.length !== current.length) return true;
+        const byId = new Map(current.map((c) => [c.id, c]));
+        return next.some((col) => {
+          const prev = byId.get(col.id);
+          return !prev || prev.tweetsCount !== col.tweetsCount;
+        });
+      };
+
+      /**
        * Apply an optimistic UI change, fire the API request, then roll back on
        * failure. `optimistic` returns the next tweets+collections snapshot.
        */
@@ -119,6 +179,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
         set({ tweets: nextTweets, collections: nextCollections });
 
+        pendingMutations += 1;
         request()
           .then(() => {
             if (messages.success) toast.success(messages.success);
@@ -127,6 +188,9 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           .catch((error: unknown) => {
             set({ tweets: prevTweets, collections: prevCollections });
             toast.error(getErrorMessage(error, messages.error));
+          })
+          .finally(() => {
+            pendingMutations -= 1;
           });
       };
 
@@ -413,6 +477,40 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           } catch (error) {
             toast.error(getErrorMessage(error, "Couldn't sync tweet library"));
           }
+        },
+
+        /**
+         * Background refresh used by the live poller. Never toasts, never
+         * touches `isLoading`, and never writes when the server snapshot is
+         * perceptually identical to what is already on screen — otherwise every
+         * 10s tick would replace all 100 tweet objects and re-render the whole
+         * Library for no visible change.
+         */
+        silentRefreshTweets: async () => {
+          // An optimistic write is in flight; writing now would overwrite the
+          // user's own action with pre-mutation state.
+          if (pendingMutations > 0) return;
+
+          const [tweetResult, collectionResult] = await Promise.all([
+            TweetService.getTweets({ limit: 100 }),
+            CollectionService.getCollections({ limit: 100 }),
+          ]);
+
+          const nameById = new Map(collectionResult.items.map((c) => [c.publicId ?? c.id, c.name]));
+          const apiTweets = tweetResult.items.map((tweet) =>
+            mapApiTweetToItem(tweet, (id) => nameById.get(id))
+          );
+          const apiCollections = collectionResult.items.map(mapApiCollectionToItem);
+
+          const current = get();
+          const tweetsChanged = hasVisibleTweetChange(apiTweets, current.tweets);
+          const collectionsChanged = hasVisibleCollectionChange(apiCollections, current.collections);
+          if (!tweetsChanged && !collectionsChanged) return;
+
+          set({
+            ...(tweetsChanged ? { tweets: apiTweets } : {}),
+            ...(collectionsChanged ? { collections: apiCollections } : {}),
+          });
         },
 
         // ─── Collection Actions ─────────────────────────────────────────

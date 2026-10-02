@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ApiError } from "@/services/api-client";
+import { LIVE_REFRESH_INTERVAL_MS } from "@/lib/live-refresh";
 import { queryKeys } from "@/services/query-factory";
 import * as CollectionService from "@/services/collections";
 import type {
@@ -22,6 +23,10 @@ export function useCollections(params: CollectionListParams = {}) {
     queryKey: queryKeys.collections.list(params),
     queryFn: () => CollectionService.getCollections(params),
     placeholderData: (previous) => previous,
+    // Each row shows `tweetCount`, which moves as tweets are added to or
+    // removed from a collection. Already renders an `isFetching` affordance.
+    refetchInterval: LIVE_REFRESH_INTERVAL_MS,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -34,6 +39,13 @@ export function useCollectionDetail(id: string | undefined) {
     },
     enabled: Boolean(id),
     placeholderData: (previous) => previous,
+    // Polled because this payload embeds tweets and is what backs the four
+    // project workspaces (article, newsletter, podcast, thread). A tweet added
+    // by the extension must appear here without a manual reload.
+    refetchInterval: LIVE_REFRESH_INTERVAL_MS,
+    // Skip refetching when the tab is in the background; `LiveTweetSync`
+    // catches up on return via its visibility handler.
+    refetchIntervalInBackground: false,
   });
 }
 
