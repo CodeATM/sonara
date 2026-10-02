@@ -7,6 +7,10 @@ import type { NextConfig } from "next";
  * Local dev:     Next rewrites /api/*  ->  http://localhost:5000/api/*
  * Vercel prod:   set API_PROXY_TARGET  ->  https://<render-api>/api/*
  *
+ * `/health` is proxied separately: the backend mounts its health route at the
+ * root (`app.use('/health', ...)`), not under `/api`. It is public and takes
+ * no credentials, so it does not need to sit behind the cookie-auth prefix.
+ *
  * Response headers (Set-Cookie) from the upstream are passed back to the
  * browser, so the browser stores the cookies against THIS origin while the
  * upstream (Render) never has to configure CORS for the dashboard.
@@ -28,11 +32,15 @@ const nextConfig: NextConfig = {
           "ThreadPod API, e.g. https://api.threadpod.com",
       );
     }
-    const backend = target || "http://localhost:5000";
+    const backend = (target || "http://localhost:5000").replace(/\/+$/, "");
     return [
       {
         source: "/api/:path*",
         destination: `${backend}/api/:path*`,
+      },
+      {
+        source: "/health",
+        destination: `${backend}/health`,
       },
     ];
   },
