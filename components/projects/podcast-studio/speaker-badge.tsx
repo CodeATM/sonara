@@ -19,7 +19,7 @@ export interface SpeakerBadgeProps {
 
 /**
  * Speaker identity badge — avatar initial + name with subtle accent tinting.
- * Uses position-based differentiation within the single-purple-accent system:
+ * Uses position-based differentiation within the sky-accent system:
  * - Speaker 0: primary/15 background (lighter)
  * - Speaker 1: primary/25 background (slightly deeper)
  * - Speaker 2+: cycles through tint intensities

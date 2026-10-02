@@ -8,8 +8,9 @@ export const metadata = {
 export default function LoginPage() {
   return (
     <AuthCard
+      kicker="Sign in"
       title="Welcome back"
-      description="Sign in to your Sonara account"
+      description="Use Google or your email. Your collections pick up exactly where you left them."
     >
       <LoginForm />
     </AuthCard>

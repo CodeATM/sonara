@@ -68,7 +68,7 @@ export default function GlobalError({
             align-items: center;
             gap: 8px;
             padding: 10px 24px;
-            background: #8b5cf6;
+            background: #171717;
             color: #fff;
             border: none;
             border-radius: 8px;

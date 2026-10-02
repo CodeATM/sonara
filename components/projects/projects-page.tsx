@@ -64,8 +64,8 @@ const TYPE_META: Record<ProjectType, TypeMeta> = {
   newsletter: {
     label: "Newsletter",
     icon: Mail,
-    iconClass: "text-purple-400",
-    badgeClass: "text-purple-400 bg-purple-400/10 border-purple-400/20",
+    iconClass: "text-sky-600 dark:text-sky-400",
+    badgeClass: "text-sky-600 bg-sky-600/10 border-sky-600/20 dark:text-sky-400 dark:bg-sky-400/10 dark:border-sky-400/20",
   },
   podcast: {
     label: "Podcast",

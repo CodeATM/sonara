@@ -127,7 +127,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
       case "gradient-indigo":
         return "hover:border-indigo-500/25 dark:hover:border-indigo-500/35 hover:shadow-indigo-500/[0.01] hover:bg-indigo-500/[0.01]";
       case "indigo-violet":
-        return "hover:border-violet-500/25 dark:hover:border-violet-500/35 hover:shadow-violet-500/[0.01] hover:bg-violet-500/[0.01]";
+        return "hover:border-sky-500/25 dark:hover:border-sky-500/35 hover:shadow-sky-500/[0.01] hover:bg-sky-500/[0.01]";
       case "emerald-teal":
         return "hover:border-emerald-500/25 dark:hover:border-emerald-500/35 hover:shadow-emerald-500/[0.01] hover:bg-emerald-500/[0.01]";
       case "rose-purple":

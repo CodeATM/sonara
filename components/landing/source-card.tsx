@@ -22,27 +22,30 @@ export function SourceBadge({
   className,
 }: {
   type: SourceType;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   className?: string;
 }) {
+  const glyph =
+    size === "lg" ? "h-7 w-7" : size === "md" ? "h-4 w-4" : "h-3.5 w-3.5";
+
   if (type === "x") {
     return (
       <span className={cn("grid place-items-center", className)}>
-        <XLogo className={size === "md" ? "h-4 w-4" : "h-3.5 w-3.5"} />
+        <XLogo className={glyph} />
       </span>
     );
   }
   if (type === "substack") {
     return (
       <span className={cn("grid place-items-center", className)}>
-        <SubstackLogo className={cn(size === "md" ? "h-4 w-4" : "h-3.5 w-3.5", "text-[#ff6719]")} />
+        <SubstackLogo className={cn(glyph, "text-[#ff6719]")} />
       </span>
     );
   }
   if (type === "linkedin") {
     return (
       <span className={cn("grid place-items-center", className)}>
-        <LinkedInLogo className={cn(size === "md" ? "h-4 w-4" : "h-3.5 w-3.5", "text-[#0a66c2]")} />
+        <LinkedInLogo className={cn(glyph, "text-[#0a66c2]")} />
       </span>
     );
   }
@@ -51,18 +54,18 @@ export function SourceBadge({
       <span
         className={cn(
           "grid place-items-center rounded-md text-primary-foreground",
-          size === "md" ? "h-7 w-7" : "h-6 w-6",
+          size === "lg" ? "h-11 w-11" : size === "md" ? "h-7 w-7" : "h-6 w-6",
           ATTRS.web,
           className,
         )}
       >
-        <Globe className={size === "md" ? "h-3.5 w-3.5" : "h-3 w-3"} />
+        <Globe className={size === "lg" ? "h-5 w-5" : size === "md" ? "h-3.5 w-3.5" : "h-3 w-3"} />
       </span>
     );
   }
   return (
     <span className={cn("grid place-items-center", className)}>
-      <BrandIcon size={size === "md" ? 18 : 15} className="rounded-[6px]" />
+      <BrandIcon size={size === "lg" ? 28 : size === "md" ? 18 : 15} className="rounded-[8px]" />
     </span>
   );
 }
@@ -112,7 +115,7 @@ export function SourceCard({ type, className, style }: SourceCardProps) {
     "group min-w-0 rounded-2xl border border-border bg-card p-5",
     "shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
     "transition-[border-color,box-shadow,transform] duration-200 ease-out",
-    "hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[0_12px_36px_-16px_rgba(139,92,246,0.35)]",
+    "hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-[0_12px_36px_-16px_rgba(13,116,206,0.28)]",
     className,
   );
 

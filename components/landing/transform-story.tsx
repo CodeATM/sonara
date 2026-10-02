@@ -122,7 +122,7 @@ function GatherScene() {
 function PickerScene() {
   const [selected, setSelected] = useState<FormatId>("article");
   return (
-    <div className="w-full max-w-[400px] rounded-2xl border border-border bg-card p-6 shadow-[0_24px_60px_-28px_rgba(139,92,246,0.35)]">
+    <div className="w-full max-w-[400px] rounded-2xl border border-border bg-card p-6 shadow-[0_24px_60px_-28px_rgba(13,116,206,0.22)]">
       <div className="flex items-center gap-2">
         <SourceBadge type="note" size="sm" className="h-5 w-5" />
         <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -146,7 +146,7 @@ function PickerScene() {
               className={cn(
                 "flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all duration-200",
                 active
-                  ? "border-primary/50 bg-primary/[0.06] shadow-[0_8px_24px_-12px_rgba(139,92,246,0.5)]"
+                  ? "border-primary/50 bg-primary/[0.06] shadow-[0_8px_24px_-12px_rgba(13,116,206,0.35)]"
                   : "border-border hover:border-primary/25 hover:bg-muted/40",
               )}
             >
@@ -193,7 +193,7 @@ function PickerScene() {
 
 function OutputScene() {
   return (
-    <div className="w-full max-w-[400px] rounded-2xl border border-border bg-card p-6 shadow-[0_24px_60px_-28px_rgba(139,92,246,0.35)]">
+    <div className="w-full max-w-[400px] rounded-2xl border border-border bg-card p-6 shadow-[0_24px_60px_-28px_rgba(13,116,206,0.22)]">
       <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         From your collection
       </p>
@@ -252,17 +252,24 @@ function StickyStory() {
   ];
 
   return (
-    <section id="how-it-works" ref={ref} className="relative" style={{ height: "520vh" }} aria-label="How Sonara turns scattered ideas into something real">
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
+    <section
+      id="how-it-works"
+      ref={ref}
+      className="relative scroll-mt-28"
+      style={{ height: "480vh" }}
+      aria-label="How Sonara turns scattered ideas into something real"
+    >
+      <div className="sticky top-0 flex h-screen items-center overflow-hidden px-4 py-6 sm:px-6 sm:py-8">
+        <div className="relative mx-auto flex h-full w-full max-w-6xl items-center overflow-hidden rounded-3xl border border-border bg-card/70">
         <div
           className="pointer-events-none absolute inset-0"
           aria-hidden="true"
           style={{
             background:
-              "radial-gradient(ellipse at 80% 50%, rgba(139,92,246,0.06) 0%, transparent 55%)",
+            "radial-gradient(ellipse at 80% 50%, rgba(13,116,206,0.10) 0%, transparent 55%)",
           }}
         />
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_1.2fr] items-center gap-8 px-6">
+        <div className="relative mx-auto grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-center gap-8 px-8 lg:px-12">
           {/* Copy column */}
           <div className="relative">
             <div className="flex items-center gap-2.5">
@@ -302,7 +309,7 @@ function StickyStory() {
           </div>
 
           {/* Stage */}
-          <div className="relative h-[520px] w-full">
+          <div className="relative h-[min(520px,calc(100vh-8rem))] w-full">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={step}
@@ -317,6 +324,7 @@ function StickyStory() {
             </AnimatePresence>
           </div>
         </div>
+        </div>
       </div>
     </section>
   );
@@ -326,8 +334,12 @@ function StickyStory() {
 
 function MobileStory() {
   return (
-    <section id="how-it-works" className="relative" aria-label="How Sonara turns scattered ideas into something real">
-      <div className="mx-auto flex max-w-md flex-col gap-24 px-6 py-24">
+    <section
+      id="how-it-works"
+      className="relative scroll-mt-28 px-4 sm:px-6"
+      aria-label="How Sonara turns scattered ideas into something real"
+    >
+      <div className="mx-auto flex max-w-md flex-col gap-20 rounded-3xl border border-border bg-card/50 px-6 py-16 sm:px-8 sm:py-24">
         {STEPS.map((s, i) => {
           const stage =
             i === 0 ? (

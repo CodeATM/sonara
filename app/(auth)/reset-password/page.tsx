@@ -35,8 +35,9 @@ function ResetPasswordContent() {
 
   return (
     <AuthCard
+      kicker="New password"
       title="Set new password"
-      description="Choose a strong password for your account"
+      description="Make it unique to Sonara. You’ll use this next time you sign in with email."
     >
       <ResetPasswordForm
         email={credentials?.email ?? ""}

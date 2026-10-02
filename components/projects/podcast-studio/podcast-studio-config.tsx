@@ -252,7 +252,7 @@ export function PodcastStudioConfig({
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              Shape the <span className="text-primary bg-gradient-to-r from-primary to-purple-400 bg-clip-text text-transparent">episode</span>
+              Shape the <span className="font-semibold text-primary">episode</span>
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-2xl">
               Who talks, who they talk to, how they talk, and what the material is — Sonara plans

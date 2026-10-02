@@ -11,8 +11,9 @@ function VerifyResetOtpContent() {
 
   return (
     <AuthCard
+      kicker="Reset code"
       title="Check your email"
-      description="Enter the 6-character code we sent you"
+      description="Paste the 6-character code from the message. Next you’ll choose a new password."
     >
       <OtpVerifyForm email={email} type="password_reset" />
     </AuthCard>

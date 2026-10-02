@@ -103,7 +103,7 @@ export function NewsletterGenerationConfig({
         <div className="lg:col-span-7 space-y-8">
           <div className="space-y-3">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              Plan an <span className="text-primary bg-gradient-to-r from-primary to-purple-400 bg-clip-text text-transparent">email edition</span>?
+              Plan an <span className="font-semibold text-primary">email edition</span>?
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
               Configure the sender, tone and length — Sonara plans the section

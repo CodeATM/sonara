@@ -287,7 +287,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Avatar className="h-8 w-8 border border-border/20 shrink-0">
-                    <AvatarFallback className="bg-primary/10 text-primary-foreground text-xs font-bold">
+                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
                       {userInitials}
                     </AvatarFallback>
                   </Avatar>
@@ -310,7 +310,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
             <DropdownMenuContent align="end" className="w-52">
               <div className="flex items-center gap-2.5 p-2">
                 <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary/10 text-primary-foreground text-xs font-bold">
+                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
                     {userInitials}
                   </AvatarFallback>
                 </Avatar>
@@ -425,7 +425,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                     <div className="flex items-center justify-between p-1.5 rounded-lg hover:bg-sidebar-accent/50 cursor-pointer transition-colors group">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Avatar className="h-8 w-8 border border-border/20 shrink-0">
-                          <AvatarFallback className="bg-primary/10 text-primary-foreground text-xs font-bold">
+                          <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
                             {userInitials}
                           </AvatarFallback>
                         </Avatar>
@@ -444,7 +444,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                   <DropdownMenuContent align="end" className="w-52">
                     <div className="flex items-center gap-2.5 p-2">
                       <Avatar className="h-8 w-8">
-                        <AvatarFallback className="bg-primary/10 text-primary-foreground text-xs font-bold">
+                        <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
                           {userInitials}
                         </AvatarFallback>
                       </Avatar>
@@ -538,7 +538,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <Button
                 size="sm"
                 onClick={() => setIsCreateOpen(true)}
-                className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/95 font-semibold text-xs h-8 px-3.5 rounded-lg shadow-sm shrink-0 cursor-pointer"
+                className="gap-1.5 font-semibold text-xs h-8 px-3.5 rounded-lg shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Create

@@ -7,26 +7,26 @@
 
 @layer base {
   :root {
-    --background: #fafafa;
-    --foreground: #111827;
+    --background: #ffffff;
+    --foreground: #171717;
 
     --card: #ffffff;
-    --card-foreground: #111827;
+    --card-foreground: #171717;
 
     --popover: #ffffff;
-    --popover-foreground: #111827;
+    --popover-foreground: #171717;
 
-    --primary: #8b5cf6;
+    --primary: #0d74ce;
     --primary-foreground: #ffffff;
 
-    --secondary: #f5f5f7;
-    --secondary-foreground: #111827;
+    --secondary: #f4f4f5;
+    --secondary-foreground: #171717;
 
-    --muted: #f5f5f7;
-    --muted-foreground: #6b7280;
+    --muted: #f4f4f5;
+    --muted-foreground: #52525b;
 
-    --accent: #ececf1;
-    --accent-foreground: #7c3aed;
+    --accent: #f4f4f5;
+    --accent-foreground: #0d74ce;
 
     --destructive: #ef4444;
     --destructive-foreground: #ffffff;
@@ -40,63 +40,63 @@
     --error: #ef4444;
     --error-foreground: #ffffff;
 
-    --border: rgba(15, 23, 42, 0.08);
-    --strong-border: rgba(15, 23, 42, 0.12);
-    --input: rgba(15, 23, 42, 0.08);
-    --ring: #8b5cf6;
-    --accent-soft: rgba(139, 92, 246, 0.12);
+    --border: rgba(23, 23, 23, 0.08);
+    --strong-border: rgba(23, 23, 23, 0.14);
+    --input: rgba(23, 23, 23, 0.08);
+    --ring: #0d74ce;
+    --accent-soft: rgba(13, 116, 206, 0.12);
 
     --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 20px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
     --radius-full: 9999px;
 
-    --sidebar-background: #f5f5f7;
-    --sidebar-foreground: #6b7280;
-    --sidebar-primary: #8b5cf6;
+    --sidebar-background: #f4f4f5;
+    --sidebar-foreground: #52525b;
+    --sidebar-primary: #0d74ce;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #ececf1;
-    --sidebar-accent-foreground: #7c3aed;
-    --sidebar-border: rgba(15, 23, 42, 0.08);
+    --sidebar-accent-foreground: #0d74ce;
+    --sidebar-border: rgba(23, 23, 23, 0.08);
 
-    --chart-1: #8b5cf6;
+    --chart-1: #0d74ce;
     --chart-2: #10b981;
     --chart-3: #f59e0b;
-    --chart-4: #3b82f6;
-    --chart-5: #ec4899;
+    --chart-4: #171717;
+    --chart-5: #60a5fa;
   }
 
   .dark {
-    --background: #0b0b0d;
-    --foreground: #f4f4f5;
+    --background: #0a0a0a;
+    --foreground: #fafafa;
 
-    --card: #141417;
-    --card-foreground: #f4f4f5;
+    --card: #111111;
+    --card-foreground: #fafafa;
 
-    --popover: #141417;
-    --popover-foreground: #f4f4f5;
+    --popover: #111111;
+    --popover-foreground: #fafafa;
 
-    --primary: #8b5cf6;
-    --primary-foreground: #ffffff;
+    --primary: #4da3e8;
+    --primary-foreground: #0a0a0a;
 
-    --secondary: #1b1b20;
-    --secondary-foreground: #f4f4f5;
+    --secondary: #171717;
+    --secondary-foreground: #fafafa;
 
-    --muted: #1b1b20;
-    --muted-foreground: #71717a;
+    --muted: #171717;
+    --muted-foreground: #a1a1aa;
 
-    --accent: #232329;
-    --accent-foreground: #a78bfa;
+    --accent: #171717;
+    --accent-foreground: #7dc4f5;
 
     --destructive: #f87171;
     --destructive-foreground: #ffffff;
 
     --success: #34d399;
-    --success-foreground: #0b0b0d;
+    --success-foreground: #0a0a0a;
 
     --warning: #fbbf24;
-    --warning-foreground: #0b0b0d;
+    --warning-foreground: #0a0a0a;
 
     --error: #f87171;
     --error-foreground: #ffffff;
@@ -104,22 +104,22 @@
     --border: rgba(255, 255, 255, 0.08);
     --strong-border: rgba(255, 255, 255, 0.14);
     --input: rgba(255, 255, 255, 0.08);
-    --ring: #8b5cf6;
-    --accent-soft: rgba(139, 92, 246, 0.16);
+    --ring: #4da3e8;
+    --accent-soft: rgba(77, 163, 232, 0.16);
 
-    --sidebar-background: #1b1b20;
+    --sidebar-background: #111111;
     --sidebar-foreground: #a1a1aa;
-    --sidebar-primary: #8b5cf6;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #232329;
-    --sidebar-accent-foreground: #a78bfa;
+    --sidebar-primary: #4da3e8;
+    --sidebar-primary-foreground: #0a0a0a;
+    --sidebar-accent: #171717;
+    --sidebar-accent-foreground: #7dc4f5;
     --sidebar-border: rgba(255, 255, 255, 0.08);
 
-    --chart-1: #8b5cf6;
+    --chart-1: #4da3e8;
     --chart-2: #34d399;
     --chart-3: #fbbf24;
-    --chart-4: #60a5fa;
-    --chart-5: #f472b6;
+    --chart-4: #fafafa;
+    --chart-5: #60a5fa;
   }
 }
 
@@ -256,7 +256,7 @@
 
   /* Text selection */
   ::selection {
-    background-color: rgba(139, 92, 246, 0.25);
+    background-color: rgba(13, 116, 206, 0.22);
     color: var(--foreground);
   }
 }
@@ -486,6 +486,35 @@
   60%      { transform: translate3d(3px, 4px, 0) rotate(2deg); }
   80%      { transform: translate3d(-1px, 1px, 0) rotate(-1deg); }
 }
+
+@keyframes son-orbit {
+  to { transform: rotate(360deg); }
+}
+.son-orbit,
+.son-orbit-reverse {
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.son-orbit {
+  animation: son-orbit 36s linear infinite;
+}
+.son-orbit-reverse {
+  animation: son-orbit 36s linear infinite reverse;
+}
+
+@keyframes son-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -10px, 0); }
+}
+.son-float {
+  animation: son-float 7s ease-in-out infinite;
+  will-change: transform;
+}
+.son-float-slow {
+  animation: son-float 10s ease-in-out infinite;
+  animation-delay: 1.2s;
+  will-change: transform;
+}
 .son-logo-wave {
   animation: son-wave 3.6s ease-in-out infinite;
   will-change: transform;
@@ -591,13 +620,30 @@
 .lp-gradient-bg {
   background: linear-gradient(
     -45deg,
-    rgba(139, 92, 246, 0.08),
-    rgba(124, 58, 237, 0.05),
-    rgba(167, 139, 250, 0.08),
-    rgba(139, 92, 246, 0.03)
+    rgba(13, 116, 206, 0.10),
+    rgba(186, 230, 253, 0.22),
+    rgba(13, 116, 206, 0.06),
+    rgba(255, 255, 255, 0)
   );
   background-size: 400% 400%;
   animation: lp-gradient-shift 15s ease infinite;
+}
+
+.dark .lp-gradient-bg {
+  background: linear-gradient(
+    -45deg,
+    rgba(13, 116, 206, 0.16),
+    rgba(13, 116, 206, 0.05),
+    rgba(77, 163, 232, 0.12),
+    rgba(10, 10, 10, 0)
+  );
+  background-size: 400% 400%;
+}
+
+/* Landing atmospheric wash — tokens live on :root */
+.landing-shell {
+  color: var(--foreground);
+  background-color: var(--background);
 }
 
 /* Pricing toggle pill */
@@ -628,7 +674,11 @@
   .son-ring,
   .son-orb,
   .son-dash,
-  .son-logo-wave {
+  .son-logo-wave,
+  .son-orbit,
+  .son-orbit-reverse,
+  .son-float,
+  .son-float-slow {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;

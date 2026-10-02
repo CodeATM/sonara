@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { AmbientScene } from "@/components/layout/ambient-scene";
 import { RotateCcw, ArrowLeft, AlertTriangle } from "lucide-react";
 
 export default function Error({
@@ -19,46 +20,21 @@ export default function Error({
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4">
+      <AmbientScene tone="error" />
 
-      {/* Ambient orb — error-tinted */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-        style={{
-          background:
-            "radial-gradient(circle, color-mix(in srgb, var(--error) 8%, transparent) 0%, transparent 65%)",
-        }}
-      />
-
-      {/* Subtle grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.015] dark:opacity-[0.025]"
-        style={{
-          backgroundImage:
-            "linear-gradient(var(--foreground) 1px, transparent 1px), linear-gradient(90deg, var(--foreground) 1px, transparent 1px)",
-          backgroundSize: "64px 64px",
-        }}
-      />
-
-      {/* Content */}
       <div className="relative z-10 flex flex-col items-center gap-6 text-center">
-
-        {/* Logo */}
         <Link href="/" className="transition-opacity hover:opacity-80">
           <BrandLogo size={56} alt="Sonara" />
         </Link>
 
-        {/* Error badge */}
-        <div className="flex items-center gap-2 rounded-full border border-error/20 bg-error/[0.06] px-3.5 py-1.5">
+        <div className="flex items-center gap-2 rounded-full border border-error/20 bg-error/[0.06] px-3.5 py-1.5 backdrop-blur-sm">
           <AlertTriangle className="h-3.5 w-3.5 text-error" aria-hidden="true" />
-          <span className="text-xs font-semibold text-error tracking-wide">
+          <span className="text-xs font-semibold tracking-wide text-error">
             Something went wrong
           </span>
         </div>
 
-        {/* Heading + description */}
-        <div className="space-y-3 max-w-sm">
+        <div className="max-w-sm space-y-3">
           <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Unexpected error
           </h1>
@@ -73,7 +49,6 @@ export default function Error({
           )}
         </div>
 
-        {/* Actions */}
         <div className="flex flex-col items-center gap-3 sm:flex-row">
           <Button onClick={reset} className="gap-2 px-6">
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -86,7 +61,6 @@ export default function Error({
             </Link>
           </Button>
         </div>
-
       </div>
     </div>
   );

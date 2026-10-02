@@ -147,9 +147,9 @@ export function GrowthChart({ dataByTimeframe }: GrowthChartProps) {
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <defs>
-              <linearGradient id="purpleGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.25} />
-                <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0.0} />
+              <linearGradient id="accentGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.25} />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.0} />
               </linearGradient>
               <linearGradient id="blueGradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#60a5fa" stopOpacity={0.18} />
@@ -194,7 +194,7 @@ export function GrowthChart({ dataByTimeframe }: GrowthChartProps) {
                     </p>
                     <div className="flex items-center gap-4 text-xs font-semibold">
                       <span className="flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-[#8b5cf6]" />
+                        <span className="h-2 w-2 rounded-full bg-chart-1" />
                         <span>
                           Tweets: <b>{payload.find((p) => p.dataKey === "tweets")?.value}</b>
                         </span>
@@ -214,12 +214,12 @@ export function GrowthChart({ dataByTimeframe }: GrowthChartProps) {
             <Area
               type="monotone"
               dataKey="tweets"
-              stroke="#8b5cf6"
+              stroke="var(--chart-1)"
               strokeWidth={activeTab === "tweets" ? 3 : 1.8}
-              fill="url(#purpleGradient)"
+              fill="url(#accentGradient)"
               strokeLinecap="round"
               strokeLinejoin="round"
-              activeDot={{ r: 5, fill: "#8b5cf6", stroke: "var(--card)", strokeWidth: 2, className: "shadow-sm" }}
+              activeDot={{ r: 5, fill: "var(--chart-1)", stroke: "var(--card)", strokeWidth: 2, className: "shadow-sm" }}
               dot={false}
             />
 

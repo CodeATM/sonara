@@ -6,22 +6,34 @@ import { BrandLogo } from "@/components/layout/brand-logo";
 const columns = [
   {
     title: "Product",
-    links: ["How it works", "Features", "Pricing", "Changelog"],
+    links: [
+      { label: "How it works", href: "#how-it-works" },
+      { label: "Features", href: "#product" },
+      { label: "Create", href: "#create" },
+    ],
   },
   {
     title: "Resources",
-    links: ["Documentation", "Templates", "API", "Status"],
+    links: [
+      { label: "Documentation", href: "#" },
+      { label: "Templates", href: "#" },
+      { label: "Status", href: "#" },
+    ],
   },
   {
     title: "Legal",
-    links: ["Privacy", "Terms", "Security"],
+    links: [
+      { label: "Privacy", href: "#" },
+      { label: "Terms", href: "#" },
+      { label: "Security", href: "#" },
+    ],
   },
 ];
 
 export function Footer() {
   return (
-    <footer className="border-t border-border">
-      <div className="mx-auto max-w-6xl px-6 py-16">
+    <footer className="mt-20 px-4 pb-8 sm:mt-28 sm:px-6 lg:mt-32">
+      <div className="mx-auto max-w-6xl rounded-3xl border border-border bg-card/50 px-6 py-14 sm:px-10 sm:py-16">
         <div className="grid gap-12 md:grid-cols-5">
           <div className="space-y-4 md:col-span-2">
             <Link
@@ -45,12 +57,12 @@ export function Footer() {
               </p>
               <ul className="space-y-2.5">
                 {col.links.map((l) => (
-                  <li key={l}>
+                  <li key={l.label}>
                     <Link
-                      href="#"
+                      href={l.href}
                       className="text-[13px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
                     >
-                      {l}
+                      {l.label}
                     </Link>
                   </li>
                 ))}
@@ -59,19 +71,10 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 sm:flex-row">
+        <div className="mt-14 border-t border-border pt-8">
           <p className="text-[12px] text-muted-foreground">
             &copy; {new Date().getFullYear()} Sonara, Inc. All rights reserved.
           </p>
-          <div className="flex items-center gap-1.5">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-            </span>
-            <span className="text-[12px] font-mono text-muted-foreground">
-              All systems operational
-            </span>
-          </div>
         </div>
       </div>
     </footer>

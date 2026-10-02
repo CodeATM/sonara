@@ -17,7 +17,7 @@ function OAuthCallbackContent() {
     : "You can close this tab and return to the dashboard.";
 
   return (
-    <AuthCard title={title} description={description}>
+    <AuthCard title={title} description={description} kicker={error ? "Google failed" : "Google connected"}>
       <Button asChild variant="outline" className="w-full">
         <Link href={error ? "/login" : "/dashboard"}>
           {error ? "Back to sign in" : "Go to dashboard"}

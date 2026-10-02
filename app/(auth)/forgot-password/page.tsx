@@ -8,8 +8,9 @@ export const metadata = {
 export default function ForgotPasswordPage() {
   return (
     <AuthCard
+      kicker="Reset access"
       title="Forgot your password?"
-      description="We'll send a 6-character code to your email"
+      description="We’ll email a 6-character code. You set a new password on the next screen."
     >
       <ForgotPasswordForm />
     </AuthCard>

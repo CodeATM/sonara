@@ -27,9 +27,9 @@ export function CollectionCover({ collectionId, coverType, coverValue, className
   const getThemeClasses = (value: string) => {
     switch (value) {
       case "gradient-indigo":
-        return "from-indigo-900/40 via-violet-950/15 to-transparent text-indigo-400 border-indigo-500/10 bg-indigo-950/5";
+        return "from-sky-900/30 via-sky-950/10 to-transparent text-sky-600 dark:text-sky-400 border-sky-500/10 bg-sky-50 dark:bg-sky-950/5";
       case "indigo-violet":
-        return "from-violet-900/40 via-fuchsia-950/15 to-transparent text-violet-400 border-violet-500/10 bg-violet-950/5";
+        return "from-sky-800/25 via-cyan-950/10 to-transparent text-sky-600 dark:text-sky-400 border-sky-500/10 bg-sky-50 dark:bg-sky-950/5";
       case "emerald-teal":
         return "from-emerald-950/40 via-teal-950/15 to-transparent text-emerald-450 border-emerald-500/10 bg-emerald-950/5";
       case "rose-purple":

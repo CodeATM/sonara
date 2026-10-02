@@ -179,7 +179,7 @@ function ThreadPreview() {
 
 function NewsletterPreview() {
   return (
-    <div className="mx-auto w-full max-w-[520px] rounded-2xl border border-border bg-card p-5 shadow-[0_20px_50px_-30px_rgba(139,92,246,0.4)] sm:p-6">
+    <div className="mx-auto w-full max-w-[520px] rounded-2xl border border-border bg-card p-5 shadow-[0_20px_50px_-30px_rgba(13,116,206,0.22)] sm:p-6">
       {/* Mail chrome */}
       <div className="flex items-center gap-2 rounded-t-xl border border-b-0 border-border bg-muted/40 px-4 py-2.5">
         <span className="h-2 w-2 rounded-full bg-border" />
@@ -255,7 +255,7 @@ function NewsletterPreview() {
 function PodcastPreview() {
   const [playing, setPlaying] = useState(false);
   return (
-    <div className="mx-auto w-full max-w-[520px] rounded-2xl border border-border bg-card p-6 shadow-[0_20px_50px_-30px_rgba(139,92,246,0.4)] sm:p-7">
+    <div className="mx-auto w-full max-w-[520px] rounded-2xl border border-border bg-card p-6 shadow-[0_20px_50px_-30px_rgba(13,116,206,0.22)] sm:p-7">
       <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
         <span>Episode 12</span>
         <span>18 min</span>
@@ -341,15 +341,8 @@ export function OutputDemos() {
   const Preview = PREVIEWS[tab];
 
   return (
-    <section id="product" className="relative scroll-mt-16 py-28 sm:py-36">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-px max-w-5xl"
-        aria-hidden="true"
-        style={{
-          background: "linear-gradient(90deg, transparent, rgba(139,92,246,0.25), transparent)",
-        }}
-      />
-      <div className="mx-auto max-w-6xl px-6">
+    <section id="create-formats" className="relative scroll-mt-28 px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-border bg-card/50 px-5 py-16 sm:px-10 sm:py-24">
         {/* Head */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}

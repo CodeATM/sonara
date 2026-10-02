@@ -22,7 +22,7 @@ export function CollectionCard({ className, style }: { className?: string; style
         "relative w-[348px] overflow-hidden rounded-2xl border border-border bg-card p-6",
         "shadow-[0_1px_2px_rgba(15,23,42,0.05)]",
         "transition-[border-color,box-shadow,transform] duration-300 ease-out",
-        "hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_24px_60px_-24px_rgba(139,92,246,0.45)]",
+        "hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_24px_60px_-24px_rgba(13,116,206,0.28)]",
         className,
       )}
       style={style}
@@ -33,7 +33,7 @@ export function CollectionCard({ className, style }: { className?: string; style
         aria-hidden="true"
         style={{
           background:
-            "linear-gradient(90deg, transparent, rgba(139,92,246,0.5), transparent)",
+            "linear-gradient(90deg, transparent, rgba(13,116,206,0.5), transparent)",
         }}
       />
       {/* Soft corner glow */}
@@ -41,7 +41,7 @@ export function CollectionCard({ className, style }: { className?: string; style
         className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full"
         aria-hidden="true"
         style={{
-          background: "radial-gradient(ellipse, rgba(139,92,246,0.10) 0%, transparent 70%)",
+          background: "radial-gradient(ellipse, rgba(13,116,206,0.12) 0%, transparent 70%)",
         }}
       />
 

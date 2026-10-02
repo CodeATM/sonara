@@ -75,7 +75,7 @@ export default function LibraryPage() {
       "bg-teal-550/10 text-teal-650 border-teal-500/20 dark:bg-teal-950/15 dark:text-teal-400 dark:border-teal-900/30",
       "bg-blue-550/10 text-blue-600 border-blue-500/20 dark:bg-blue-950/15 dark:text-blue-400 dark:border-blue-900/30",
       "bg-indigo-550/10 text-indigo-600 border-indigo-500/20 dark:bg-indigo-950/15 dark:text-indigo-400 dark:border-indigo-900/30",
-      "bg-purple-550/10 text-purple-600 border-purple-500/20 dark:bg-purple-950/15 dark:text-purple-400 dark:border-purple-900/30",
+      "bg-sky-550/10 text-sky-700 border-sky-500/20 dark:bg-sky-950/15 dark:text-sky-400 dark:border-sky-900/30",
       "bg-rose-550/10 text-rose-600 border-rose-500/20 dark:bg-rose-950/15 dark:text-rose-400 dark:border-rose-900/30",
     ];
     let hash = 0;

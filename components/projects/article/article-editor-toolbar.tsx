@@ -65,7 +65,7 @@ const TEXT_COLORS = [
   { label: "Amber", value: "#f59e0b" },
   { label: "Green", value: "#22c55e" },
   { label: "Blue", value: "#3b82f6" },
-  { label: "Violet", value: "#8b5cf6" },
+  { label: "Sky", value: "#0d74ce" },
   { label: "Pink", value: "#ec4899" },
 ];
 

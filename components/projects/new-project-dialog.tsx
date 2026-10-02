@@ -54,7 +54,7 @@ const PROJECT_TYPES: ProjectTypeOption[] = [
     label: "Newsletter",
     description: "Email publication edition",
     icon: Mail,
-    accent: "text-purple-400 bg-purple-400/10 border-purple-400/20",
+    accent: "text-sky-600 bg-sky-600/10 border-sky-600/20 dark:text-sky-400 dark:bg-sky-400/10 dark:border-sky-400/20",
   },
   {
     type: "podcast",

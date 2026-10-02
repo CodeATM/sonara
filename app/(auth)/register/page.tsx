@@ -8,8 +8,9 @@ export const metadata = {
 export default function RegisterPage() {
   return (
     <AuthCard
+      kicker="New workspace"
       title="Create your account"
-      description="Start your Sonara journey today"
+      description="A few details, then you can start saving sources and making things from them."
     >
       <RegisterForm />
     </AuthCard>
