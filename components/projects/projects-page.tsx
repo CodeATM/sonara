@@ -119,7 +119,7 @@ function relativeTime(iso: string): string {
 // ─── Collection name lookup map ───────────────────────────────────────────────
 
 function useCollectionMap() {
-  const { data } = useCollections({ limit: 200 });
+  const { data } = useCollections({ limit: 100 });
   return React.useMemo(() => {
     const map: Record<string, string> = {};
     for (const c of data?.items ?? []) {
