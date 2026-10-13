@@ -10,8 +10,9 @@ import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Sparkles, Edit2, Database, HelpCircle } from "lucide-react";
+import { ArrowLeft, Sparkles, Edit2, Database, HelpCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { GenerationConfigValues } from "./article-project";
 
@@ -28,6 +29,8 @@ export interface ArticleGenerationConfigProps {
   collection?: Collection;
   onStartManual: () => void;
   onGenerate: (values: GenerationConfigValues) => void;
+  /** True while the blank draft is being created (manual path). */
+  isStartingManual?: boolean;
 }
 
 export function ArticleGenerationConfig({
@@ -35,7 +38,9 @@ export function ArticleGenerationConfig({
   collection,
   onStartManual,
   onGenerate,
+  isStartingManual = false,
 }: ArticleGenerationConfigProps) {
+  const router = useRouter();
   const [method, setMethod] = React.useState<"collection" | "manual">("collection");
 
   const { control, handleSubmit, watch, setValue } = useForm<GenerationConfigValues>({
@@ -50,6 +55,7 @@ export function ArticleGenerationConfig({
   });
 
   const onSubmit = (data: GenerationConfigValues) => {
+    if (isStartingManual) return;
     if (method === "manual") {
       onStartManual();
     } else {
@@ -367,20 +373,25 @@ export function ArticleGenerationConfig({
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={onStartManual}
+                  onClick={() => router.push("/dashboard/projects")}
                   className="flex-1 h-10 font-semibold text-xs border border-border/30 rounded-lg bg-transparent text-foreground hover:bg-secondary/40 cursor-pointer"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  disabled={method === "collection" && !collection}
+                  disabled={isStartingManual || (method === "collection" && !collection)}
                   className="flex-1 h-10 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg cursor-pointer flex items-center gap-1.5 shadow-sm shadow-primary/20"
                 >
                   {method === "collection" ? (
                     <>
                       <Sparkles className="h-3.5 w-3.5 fill-current" />
                       Generate Article
+                    </>
+                  ) : isStartingManual ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Opening Editor…
                     </>
                   ) : (
                     "Open Blank Editor"

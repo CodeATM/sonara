@@ -52,6 +52,28 @@ export interface ArticleExportMenuProps {
   className?: string;
 }
 
+/** A single export must never leave the menu locked if it hangs. */
+const EXPORT_TIMEOUT_MS = 60_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("Export timed out — please try again or pick another format.")),
+      ms
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 /**
  * "Export" dropdown. Runs the export pipeline in the browser and downloads the
  * resulting file — Word (.docx), PDF, EPUB, Markdown, HTML, plain text or JSON.
@@ -75,9 +97,10 @@ export function ArticleExportMenu({
     if (busy) return;
     setBusy(format);
     try {
-      await exportArticle(draft, format, context);
+      await withTimeout(exportArticle(draft, format, context), EXPORT_TIMEOUT_MS);
       toast.success(`Exported as ${option.label}`);
     } catch (err) {
+      console.error(`Article export failed (${format}):`, err);
       toast.error(`Export failed — ${err instanceof Error ? err.message : "unknown error"}`);
     } finally {
       setBusy(null);

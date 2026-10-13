@@ -1,10 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type { Project } from "@/types/projects";
 import type { Article, ArticleDraft } from "@/types/articles";
 import { useCollectionDetail } from "@/hooks/use-collections";
 import { useArticle, useCreateArticle } from "@/hooks/use-article";
+import { queryKeys } from "@/services/query-factory";
+import { ApiError } from "@/services/api-client";
 import { emptyDraft } from "@/lib/article/convert";
 import type { ArticleGenerationResume } from "@/hooks/use-article-generation";
 import { getLatestGeneration } from "@/services/generations";
@@ -44,6 +48,20 @@ function isPlanResult(result: unknown): result is EditorialPlan {
   );
 }
 
+/**
+ * The server normalizes a freshly-created blank draft by dropping empty blocks,
+ * which would leave the manual editor with a heading but nothing to type into.
+ * When a stored draft is still completely blank (empty summary + no section
+ * blocks), re-seed it with a fresh editable paragraph.
+ */
+function seedEditorDraft(draft: ArticleDraft, fallbackTitle: string): ArticleDraft {
+  const hasBlocks = draft.sections.some((section) => section.blocks.length > 0);
+  if (!hasBlocks && !draft.summary.trim()) {
+    return emptyDraft(draft.title.trim() || fallbackTitle);
+  }
+  return draft;
+}
+
 export function ArticleProject({
   project,
   regenerate = false,
@@ -59,6 +77,7 @@ export function ArticleProject({
   /** Set when an interrupted article flow (plan done / generation live) is restored. */
   const [resumeState, setResumeState] = React.useState<ArticleGenerationResume | undefined>(undefined);
   const [resumeChecked, setResumeChecked] = React.useState(false);
+  const [isStartingManual, setIsStartingManual] = React.useState(false);
 
   // Fetch the source collection details + the project's current draft row.
   const { data: collectionDetail, isLoading: isCollectionLoading } = useCollectionDetail(
@@ -66,6 +85,7 @@ export function ArticleProject({
   );
   const { data: article, isLoading: isArticleLoading } = useArticle(project.publicId);
   const createArticleMutation = useCreateArticle(project.publicId);
+  const queryClient = useQueryClient();
 
   const collection = collectionDetail?.collection;
   const tweets = collectionDetail?.items || [];
@@ -101,7 +121,7 @@ export function ArticleProject({
 
     if (article?.content) {
       setCurrentArticle(article);
-      setDraft(article.content);
+      setDraft(seedEditorDraft(article.content, project.name));
       setStep("editor");
       return;
     }
@@ -152,14 +172,37 @@ export function ArticleProject({
       setResumeChecked(true);
       setStep("config");
     })();
-  }, [article, isArticleLoading, regenerate, isCollectionLoading, project.publicId]);
+  }, [article, isArticleLoading, regenerate, isCollectionLoading, project.publicId, project.name]);
 
   const handleStartManual = React.useCallback(async () => {
-    const created = await createArticleMutation.mutateAsync(emptyDraft(project.name));
-    setCurrentArticle(created);
-    setDraft(created.content ?? emptyDraft(created.title ?? project.name));
-    setStep("editor");
-  }, [createArticleMutation, project.name]);
+    if (isStartingManual) return;
+    setIsStartingManual(true);
+    try {
+      const created = await createArticleMutation.mutateAsync(emptyDraft(project.name));
+      setCurrentArticle(created);
+      setDraft(seedEditorDraft(created.content ?? emptyDraft(project.name), project.name));
+      setStep("editor");
+    } catch (err) {
+      // A draft already exists (e.g. another tab won the create race) — recover
+      // it instead of dead-ending on the config screen.
+      if (err instanceof ApiError && err.code === "ARTICLE_ALREADY_EXISTS") {
+        const existing = (err.data as { error?: { details?: { article?: Article } } })?.error
+          ?.details?.article;
+        if (existing) {
+          queryClient.setQueryData(queryKeys.articles.detail(project.publicId), existing);
+          setCurrentArticle(existing);
+          setDraft(seedEditorDraft(existing.content ?? emptyDraft(project.name), project.name));
+          setStep("editor");
+          return;
+        }
+      }
+      toast.error(
+        err instanceof ApiError ? err.message : "Could not start the editor. Please try again."
+      );
+    } finally {
+      setIsStartingManual(false);
+    }
+  }, [createArticleMutation, isStartingManual, project.name, project.publicId, queryClient]);
 
   const handleGenerate = (values: GenerationConfigValues) => {
     setConfigValues(values);
@@ -194,6 +237,7 @@ export function ArticleProject({
           collection={collection}
           onStartManual={handleStartManual}
           onGenerate={handleGenerate}
+          isStartingManual={isStartingManual}
         />
       )}
 

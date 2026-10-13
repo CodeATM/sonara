@@ -638,32 +638,85 @@ export async function buildDocxBlob(draft: ArticleDraft, ctx?: ExportContext): P
 
 // ── PDF ───────────────────────────────────────────────────────────────────
 
-export async function buildPdfBlob(draft: ArticleDraft, ctx?: ExportContext): Promise<Blob> {
-  const { jsPDF } = await import("jspdf");
+const PDF_PAGE_WIDTH_PX = 794; // A4 @ 96dpi
+
+/**
+ * Rasterize the export content with html2canvas.
+ *
+ * The content renders inside an isolated same-origin iframe that carries ONLY
+ * the export stylesheet. This is deliberate: the app's global Tailwind CSS v4
+ * emits `oklch()` color functions, which html2canvas 1.4.x cannot parse and
+ * throws on. Rendering in a sandboxed frame keeps every computed color a plain
+ * hex/rgb value so the snapshot always succeeds.
+ */
+async function rasterizeExportContent(html: string): Promise<HTMLCanvasElement> {
   const html2canvasModule = await import("html2canvas");
   const html2canvas = (html2canvasModule.default ?? html2canvasModule) as (
     element: HTMLElement,
     options?: Record<string, unknown>,
   ) => Promise<HTMLCanvasElement>;
 
-  // Render the export content off-screen so html2canvas can snapshot it at
-  // full fidelity (fonts + styles), then slice the canvas into A4 pages.
-  const host = document.createElement("div");
-  host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#ffffff;z-index:-1000;";
-  host.innerHTML = `<style>${EXPORT_CSS}</style>${renderExportContent(draft, ctx)}`;
-  document.body.appendChild(host);
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.style.cssText =
+    `position:fixed;left:-10000px;top:0;width:${PDF_PAGE_WIDTH_PX}px;height:1px;border:0;background:#ffffff;`;
+  document.body.appendChild(iframe);
 
   try {
-    await (document.fonts?.ready ?? Promise.resolve());
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    const doc = iframe.contentDocument;
+    if (!doc) throw new Error("Unable to create the render frame");
+    doc.open();
+    doc.write(
+      "<!doctype html><html><head><meta charset=\"utf-8\">" +
+        `<style>${EXPORT_CSS}</style></head><body>${html}</body></html>`
+    );
+    doc.close();
 
-    const canvas = await html2canvas(host, {
+    await (doc.fonts?.ready ?? Promise.resolve());
+    const body = doc.body;
+    // Grow the frame to the full content height so layout matches the snapshot.
+    iframe.style.height = `${Math.max(body.scrollHeight, 1)}px`;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    return await html2canvas(body, {
       backgroundColor: "#ffffff",
       scale: 2,
       useCORS: true,
       logging: false,
-      windowWidth: 794,
+      width: PDF_PAGE_WIDTH_PX,
+      height: body.scrollHeight,
+      windowWidth: PDF_PAGE_WIDTH_PX,
     });
+  } finally {
+    iframe.remove();
+  }
+}
+
+/** Last-resort PDF: flow the plain text through jsPDF (no rasterization). */
+function buildTextPdf(jsPDFCtor: typeof import("jspdf").jsPDF, text: string): Blob {
+  const pdf = new jsPDFCtor({ orientation: "portrait", unit: "pt", format: "a4" });
+  const margin = 48;
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const lineHeight = 16;
+  pdf.setFontSize(11);
+  const lines = pdf.splitTextToSize(text || "Untitled article", pageWidth - margin * 2) as string[];
+  let y = margin;
+  for (const line of lines) {
+    if (y + lineHeight > pageHeight - margin) {
+      pdf.addPage();
+      y = margin;
+    }
+    pdf.text(line, margin, y);
+    y += lineHeight;
+  }
+  return pdf.output("blob");
+}
+
+export async function buildPdfBlob(draft: ArticleDraft, ctx?: ExportContext): Promise<Blob> {
+  const { jsPDF } = await import("jspdf");
+  try {
+    const canvas = await rasterizeExportContent(renderExportContent(draft, ctx));
 
     const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
     const pageWidth = pdf.internal.pageSize.getWidth();
@@ -693,8 +746,11 @@ export async function buildPdfBlob(draft: ArticleDraft, ctx?: ExportContext): Pr
     }
 
     return pdf.output("blob");
-  } finally {
-    host.remove();
+  } catch (err) {
+    // Rasterization can still fail (exotic CSS, canvas quirks). Never leave the
+    // user without a PDF — fall back to a plain-text-flowing document.
+    console.error("PDF rasterization failed, falling back to a text PDF:", err);
+    return buildTextPdf(jsPDF, draftToPlainText(draft, ctx));
   }
 }
 

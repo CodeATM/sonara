@@ -67,6 +67,11 @@ export function ArticleEditor({
   const { state: regenState, article: regeneratedArticle, regenerate } =
     useArticleRegeneration(project.publicId);
 
+  // Regeneration reuses the stored plan + intent, which exist only for articles
+  // with generation provenance. Manual drafts have none — hide the action rather
+  // than let it fail with a 404.
+  const canRegenerate = article.generationId != null;
+
   // The article's byline is the account that owns it (the project creator).
   const { user: currentUser } = useAuth();
   const byline = currentUser?.name?.trim() || "Sonara Editor";
@@ -375,29 +380,30 @@ export function ArticleEditor({
               author={byline}
               projectName={project.name}
             />
-            {regenState.kind === "running" || regenState.kind === "done" ? (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled
-                className="h-9 font-semibold text-xs border-border/40 text-foreground rounded-lg gap-1.5 cursor-pointer shrink-0"
-                title="Regenerating from stored plan + intent"
-              >
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                Regenerating…
-              </Button>
-            ) : (
-              <Button
-                onClick={() => regenerate()}
-                size="sm"
-                variant="outline"
-                className="h-9 font-semibold text-xs border-border/40 text-foreground hover:bg-secondary/40 rounded-lg gap-1.5 cursor-pointer shrink-0"
-                title="Regenerate from stored plan + intent"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Regenerate
-              </Button>
-            )}
+            {canRegenerate &&
+              (regenState.kind === "running" || regenState.kind === "done" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled
+                  className="h-9 font-semibold text-xs border-border/40 text-foreground rounded-lg gap-1.5 cursor-pointer shrink-0"
+                  title="Regenerating from stored plan + intent"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  Regenerating…
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => regenerate()}
+                  size="sm"
+                  variant="outline"
+                  className="h-9 font-semibold text-xs border-border/40 text-foreground hover:bg-secondary/40 rounded-lg gap-1.5 cursor-pointer shrink-0"
+                  title="Regenerate from stored plan + intent"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Regenerate
+                </Button>
+              ))}
           </div>
         }
         saveStatus={{
@@ -471,7 +477,7 @@ export function ArticleEditor({
                 currentUpdatedAt={article.updatedAt}
                 onViewVersion={handleViewVersion}
                 onSaveAsCurrent={handleSaveVersionAsCurrent}
-                onRegenerate={() => regenerate()}
+                onRegenerate={canRegenerate ? () => regenerate() : undefined}
                 regenerating={regenState.kind === "running"}
               />
             ),
