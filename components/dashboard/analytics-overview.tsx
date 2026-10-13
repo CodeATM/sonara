@@ -85,9 +85,9 @@ export function AnalyticsOverview({ stats, onNavigate }: AnalyticsOverviewProps)
         badge={
           <Badge
             variant="outline"
-            className="border-primary/20 bg-primary/10 text-primary-foreground font-semibold px-2 py-0.5 rounded text-[10px] flex items-center gap-1"
+            className="border-primary/20 bg-primary text-white font-semibold px-2 py-0.5 rounded text-[10px] flex items-center gap-1"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
             {stats.aiGenerations.runningCount} RUNNING
           </Badge>
         }

@@ -56,8 +56,22 @@ export const SESSION_EXPIRED_EVENT = "tp:session-expired";
  */
 let sessionDefinitelyDead = false;
 
+/**
+ * True while an explicit sign-out is in flight. The logout request itself
+ * clears the session cookies, so the 401s it produces (e.g. the /auth/me
+ * refetch that races the navigation) are EXPECTED and must not be treated as a
+ * dead session — otherwise the dashboard flashes an "access denied" gate and a
+ * spurious "session expired" toast before the redirect lands.
+ */
+let loggingOut = false;
+
 export function isSessionDefinitelyDead(): boolean {
   return sessionDefinitelyDead;
+}
+
+/** Mark that an explicit sign-out has started (suppresses session-expired handling). */
+export function beginLogout(): void {
+  loggingOut = true;
 }
 
 interface RawResult {
@@ -82,6 +96,7 @@ function readCsrfToken(): string | null {
 
 function emitSessionExpired() {
   if (typeof window === "undefined") return;
+  if (loggingOut) return;
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
 }
 
@@ -130,6 +145,8 @@ async function doRefreshSession(): Promise<boolean> {
 }
 
 function refreshSession(): Promise<boolean> {
+  // Never refresh while signing out — the 401 is expected, not a dead session.
+  if (loggingOut) return Promise.resolve(false);
   // Cooldown after a failure so a retry storm can't hammer the endpoint.
   if (Date.now() - lastRefreshFailedAt < REFRESH_RETRY_COOLDOWN_MS) {
     return Promise.resolve(false);
@@ -251,7 +268,10 @@ export async function fetchClient<T>(
   }
 
   const refreshable =
-    !skipRefresh && result.status === 401 && !isAuthEndpoint(endpoint);
+    !skipRefresh &&
+    !loggingOut &&
+    result.status === 401 &&
+    !isAuthEndpoint(endpoint);
 
   if (refreshable && (await refreshSession())) {
     result = await performRequest(endpoint, { ...requestOptions, timeout });
@@ -267,6 +287,7 @@ export async function fetchClient<T>(
 
   // Any successful response proves the session is alive again.
   sessionDefinitelyDead = false;
+  loggingOut = false;
 
   return {
     data: result.data as T,

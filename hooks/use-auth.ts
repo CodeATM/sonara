@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import * as AuthService from "@/services/auth";
-import { ApiError, SESSION_EXPIRED_EVENT, isSessionDefinitelyDead } from "@/services/api-client";
+import {
+  ApiError,
+  SESSION_EXPIRED_EVENT,
+  beginLogout,
+  isSessionDefinitelyDead,
+} from "@/services/api-client";
 import type { AuthUser } from "@/types/auth";
 
 /**
@@ -23,6 +28,7 @@ export function useAuth() {
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const { data: user, isLoading } = useQuery<AuthUser | null>({
     queryKey: AUTH_QUERY_KEY,
@@ -80,13 +86,24 @@ export function useAuth() {
   }, [isLoading, user, pathname, queryClient, router]);
 
   const logout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    // Tell the API client the 401s that follow are EXPECTED, so the dashboard
+    // never flashes an "access denied" gate or a spurious session-expired toast.
+    beginLogout();
     try {
+      // Await the server round-trip: the backend clears the httpOnly session
+      // cookies in this response. Navigating before that lands lets the
+      // middleware bounce /login back to /dashboard (the intermittent failure).
       await AuthService.logout();
+    } catch {
+      // Best-effort teardown — still drop local state and leave the app.
     } finally {
       queryClient.clear();
-      router.push("/login");
+      // replace (not push) so the Back button can't return to the dead session.
+      router.replace("/login");
     }
   };
 
-  return { user: user ?? null, isLoading, logout };
+  return { user: user ?? null, isLoading, isLoggingOut, logout };
 }

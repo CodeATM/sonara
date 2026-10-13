@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Play, Plus } from "lucide-react";
+import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -10,7 +10,6 @@ export interface DashboardHeroProps {
   newTweetsCount?: number;
   inReviewCount?: number;
   onContinueProject?: () => void;
-  onNewProject?: () => void;
 }
 
 export function DashboardHero({
@@ -18,7 +17,6 @@ export function DashboardHero({
   newTweetsCount = 42,
   inReviewCount = 2,
   onContinueProject,
-  onNewProject,
 }: DashboardHeroProps) {
   // Extract first name
   const firstName = userName.split(" ")[0] || "Creator";
@@ -52,18 +50,10 @@ export function DashboardHero({
         <div className="flex flex-wrap items-center gap-3.5 shrink-0">
           <Button
             onClick={onContinueProject}
-            className="bg-primary text-primary-foreground hover:bg-primary/95 shadow-sm active:scale-[0.98] transition-transform font-semibold px-5 h-11 rounded-lg gap-2 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
           >
-            <Play className="fill-current stroke-none h-4 w-4" />
-            Continue Project
-          </Button>
-          <Button
-            onClick={onNewProject}
-            variant="outline"
-            className="border-border hover:bg-accent/30 hover:border-strong-border active:scale-[0.98] transition-transform font-semibold px-5 h-11 rounded-lg gap-2 cursor-pointer bg-transparent"
-          >
-            <Plus className="h-4 w-4 text-muted-foreground" />
-            New Project
+            <Play className="h-4 w-4" />
+            Continue
           </Button>
         </div>
       </div>

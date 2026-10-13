@@ -181,7 +181,9 @@ export async function resetPassword(
 
 export async function logout(): Promise<void> {
   try {
-    await apiClient.post("/auth/logout");
+    // skipRefresh: a 401 here IS the desired outcome (the session is being
+    // torn down) — never try to refresh it back to life.
+    await apiClient.post("/auth/logout", undefined, { skipRefresh: true });
   } finally {
     const queryClient = getQueryClient();
     queryClient.clear();

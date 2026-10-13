@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, FolderPlus } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -90,7 +90,7 @@ function toProjectItem(project: Project): ProjectItem {
 }
 
 export default function DashboardPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isLoggingOut } = useAuth();
   const router = useRouter();
   const { tweets, collections } = useWorkspaceStore();
 
@@ -176,29 +176,23 @@ collections: {
       .slice(0, 5);
   }, [tweets]);
 
-  if (isLoading) {
+  // Never dead-end on the dashboard: an authenticated route with no user must
+  // always bounce to /login (e.g. after sign-out, or a session that died
+  // client-side). The middleware covers the no-cookie case; this covers
+  // client-side transitions where the session disappears while mounted.
+  useEffect(() => {
+    if (!isLoading && !isLoggingOut && user === null) {
+      router.replace("/login");
+    }
+  }, [isLoading, isLoggingOut, user, router]);
+
+  if (isLoading || isLoggingOut) {
     return <AppLoader />;
   }
 
   if (!user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 bg-background">
-        <div className="text-center space-y-1.5">
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
-            Access Restricted
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            You must be signed in to access the creator workspace dashboard.
-          </p>
-        </div>
-        <Button
-          onClick={() => router.push("/login")}
-          className="bg-primary text-primary-foreground font-semibold px-5 rounded-lg"
-        >
-          Sign In
-        </Button>
-      </div>
-    );
+    // Redirecting to /login (see effect above) — show the loader, not a gate.
+    return <AppLoader />;
   }
 
   const handleContinueProject = (project?: ProjectItem) => {
@@ -232,7 +226,6 @@ const handleReviewProject = (project: ProjectItem) => {
         newTweetsCount={recentTweets}
         inReviewCount={2}
         onContinueProject={() => handleContinueProject()}
-        onNewProject={handleNewProject}
       />
 
 {/* ── Analytics Overview Cards ───────────────────────── */}

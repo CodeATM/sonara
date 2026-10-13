@@ -17,10 +17,7 @@ export function ProjectCard({ project, onAction }: ProjectCardProps) {
 
   // Compute colors for the badge based on status
   const badgeClasses = cn(
-    "text-[9px] font-bold px-2 py-0.5 rounded tracking-wider uppercase border-0",
-    project.tag === "READY" && "bg-success/15 text-success hover:bg-success/20",
-    project.tag === "IN REVIEW" && "bg-primary/15 text-primary-foreground hover:bg-primary/20",
-    project.tag === "PLANNING" && "bg-secondary text-muted-foreground hover:bg-secondary/80"
+    "text-[9px] font-bold px-2 py-0.5 rounded tracking-wider uppercase border-0 bg-primary text-white hover:bg-primary/90"
   );
 
   // Compute color for the progress bar based on status
