@@ -20,7 +20,7 @@ import { BulkCommandBar } from "@/components/dashboard/library/bulk-command-bar"
 
 type ViewMode = "list" | "grid";
 
-const PAGE_SIZE = 2;
+const PAGE_SIZE = 10;
 
 interface CollectionItemsProps {
   tweets: TweetItem[];
