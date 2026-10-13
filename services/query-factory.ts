@@ -36,6 +36,7 @@ export const queryKeys = {
     all: () => [...queryKeys.all, "collections"] as const,
     list: (filters: object) => [...queryKeys.collections.all(), "list", filters] as const,
     detail: (id: string) => [...queryKeys.collections.all(), "detail", id] as const,
+    activity: (id: string) => [...queryKeys.collections.all(), "activity", id] as const,
     projects: (id: string) => [...queryKeys.collections.all(), "projects", id] as const,
   },
   projects: {

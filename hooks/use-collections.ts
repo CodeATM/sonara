@@ -61,6 +61,18 @@ export function useCollectionProjects(id: string | undefined) {
   });
 }
 
+export function useCollectionActivity(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.collections.activity(id ?? ""),
+    queryFn: () => {
+      if (!id) throw new Error("Missing collection id");
+      return CollectionService.getCollectionActivity(id, { limit: 20 });
+    },
+    enabled: Boolean(id),
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useCreateCollection() {
   const queryClient = useQueryClient();
 

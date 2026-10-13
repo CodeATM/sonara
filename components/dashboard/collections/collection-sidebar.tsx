@@ -2,15 +2,40 @@
 
 import React, { useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Sparkles, Users, Tag, History } from "lucide-react";
-import type { CollectionItem, TweetItem } from "@/lib/mock-dashboard-data";
-import { getUniqueAuthors, getPopularTags } from "@/lib/collection-detail-utils";
+import {
+  Users,
+  Tag,
+  History,
+  FolderPlus,
+  Pencil,
+  Trash2,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  type LucideIcon,
+} from "lucide-react";
+import type { TweetItem } from "@/lib/mock-dashboard-data";
+import {
+  getUniqueAuthors,
+  getPopularTags,
+  formatRelativeTime,
+  describeCollectionActivity,
+} from "@/lib/collection-detail-utils";
+import { useCollectionActivity } from "@/hooks/use-collections";
 
 interface CollectionSidebarProps {
-  collection: CollectionItem;
   tweets: TweetItem[];
+  collectionId: string;
+  activeTags?: string[];
+  onTagClick?: (tag: string) => void;
 }
+
+const ACTIVITY_ICONS: Record<string, LucideIcon> = {
+  "collection.created": FolderPlus,
+  "collection.updated": Pencil,
+  "collection.deleted": Trash2,
+  "collection.tweet_added": ArrowDownToLine,
+  "collection.tweet_removed": ArrowUpFromLine,
+};
 
 function initialsFor(name: string): string {
   return name
@@ -21,23 +46,19 @@ function initialsFor(name: string): string {
     .toUpperCase();
 }
 
-export function CollectionSidebar({ collection, tweets }: CollectionSidebarProps) {
+export function CollectionSidebar({
+  tweets,
+  collectionId,
+  activeTags = [],
+  onTagClick,
+}: CollectionSidebarProps) {
   const contributors = useMemo(() => getUniqueAuthors(tweets), [tweets]);
   const popularTags = useMemo(() => getPopularTags(tweets).slice(0, 8), [tweets]);
+  const { data: activity, isLoading: isActivityLoading } = useCollectionActivity(collectionId);
+  const activityItems = activity?.items ?? [];
 
   return (
     <aside className="hidden lg:block sticky top-6 space-y-6 w-full" aria-label="Collection details">
-      {/* Summary — placeholder until the backend exposes an AI summary */}
-      <section className="space-y-2" aria-label="Summary">
-        <h3 className="flex items-center gap-1.5 text-xs font-semibold text-foreground uppercase tracking-wider">
-          <Sparkles className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-          Summary
-        </h3>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          AI summary will appear here after tweets are curated.
-        </p>
-      </section>
-
       {/* Contributors — derived from the collection's tweets */}
       <section className="space-y-2" aria-label="Contributors">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold text-foreground uppercase tracking-wider">
@@ -49,20 +70,20 @@ export function CollectionSidebar({ collection, tweets }: CollectionSidebarProps
             Contributors will appear once tweets are added.
           </p>
         ) : (
-          <div className="space-y-1.5">
-            {contributors.map((author) => (
-              <div key={author.handle} className="flex items-center gap-2 min-w-0">
-                <Avatar className="h-6 w-6 border border-border/15 shrink-0">
-                  {author.avatarUrl && (
-                    <AvatarImage src={author.avatarUrl} alt={author.name} className="object-cover" />
+          <div className="space-y-2">
+            {contributors.map(({ name, handle, avatarUrl }) => (
+              <div key={handle} className="flex items-center gap-2">
+                <Avatar className="h-7 w-7 shrink-0 border border-border/20">
+                  {avatarUrl && (
+                    <AvatarImage src={avatarUrl} alt={name} className="object-cover" />
                   )}
-                  <AvatarFallback className="bg-secondary text-secondary-foreground font-semibold text-[8px]">
-                    {initialsFor(author.name)}
+                  <AvatarFallback className="bg-secondary text-secondary-foreground text-[10px] font-semibold">
+                    {initialsFor(name || handle)}
                   </AvatarFallback>
                 </Avatar>
-                <div className="min-w-0 leading-tight">
-                  <div className="text-xs text-foreground truncate">{author.name}</div>
-                  <div className="text-[10px] text-muted-foreground truncate">@{author.handle}</div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-foreground">{name}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">@{handle}</p>
                 </div>
               </div>
             ))}
@@ -70,7 +91,7 @@ export function CollectionSidebar({ collection, tweets }: CollectionSidebarProps
         )}
       </section>
 
-      {/* Popular tags — derived from the collection's tweets */}
+      {/* Popular tags — derived from the collection's tweets; click to filter */}
       <section className="space-y-2" aria-label="Popular tags">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold text-foreground uppercase tracking-wider">
           <Tag className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
@@ -82,28 +103,65 @@ export function CollectionSidebar({ collection, tweets }: CollectionSidebarProps
           </p>
         ) : (
           <div className="flex flex-wrap gap-1.5">
-            {popularTags.map(({ tag, count }) => (
-              <Badge
-                key={tag}
-                variant="outline"
-                className="px-2 py-0.5 text-[10px] font-medium text-muted-foreground border-border/30 bg-secondary/20 rounded-full"
-              >
-                #{tag.toLowerCase()} · {count}
-              </Badge>
-            ))}
+            {popularTags.map(({ tag, count }) => {
+              const isActive = activeTags.includes(tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => onTagClick?.(tag)}
+                  aria-pressed={isActive}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                    isActive
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border/30 bg-secondary/20 text-muted-foreground hover:border-border/60 hover:text-foreground"
+                  }`}
+                >
+                  #{tag.toLowerCase()}
+                  <span className="text-[9px] opacity-70">{count}</span>
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
 
-      {/* Recent activity — placeholder until the backend tracks activity */}
+      {/* Recent activity — audit trail from the backend */}
       <section className="space-y-2" aria-label="Recent activity">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold text-foreground uppercase tracking-wider">
           <History className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           Recent Activity
         </h3>
-        <p className="text-xs text-muted-foreground">
-          Recent activity will appear here as you work on {collection.name}.
-        </p>
+        {isActivityLoading && activityItems.length === 0 ? (
+          <div className="space-y-2">
+            <div className="h-3 w-3/4 rounded bg-secondary/40" />
+            <div className="h-3 w-2/3 rounded bg-secondary/40" />
+            <div className="h-3 w-1/2 rounded bg-secondary/40" />
+          </div>
+        ) : activityItems.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No activity recorded yet.</p>
+        ) : (
+          <ul className="space-y-2.5">
+            {activityItems.map((event) => {
+              const Icon = ACTIVITY_ICONS[event.action] ?? History;
+              return (
+                <li key={event.id} className="flex items-start gap-2">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary/40 text-muted-foreground">
+                    <Icon className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs leading-snug text-foreground">
+                      {describeCollectionActivity(event.action, event.metadata)}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {formatRelativeTime(event.createdAt)}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
     </aside>
   );

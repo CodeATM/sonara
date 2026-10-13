@@ -1,6 +1,8 @@
 import { apiClient } from "@/services/api-client";
 import type {
   Collection,
+  CollectionActivityParams,
+  CollectionActivityResult,
   CollectionCreatePayload,
   CollectionDetailParams,
   CollectionDetailResult,
@@ -65,6 +67,16 @@ export async function getCollection(
 export async function getCollectionProjects(id: string): Promise<CollectionProjectsResult> {
   const response = await apiClient.get<unknown>(`/collections/${id}/projects`);
   return unwrap<CollectionProjectsResult>(response.data);
+}
+
+export async function getCollectionActivity(
+  id: string,
+  params: CollectionActivityParams = {},
+): Promise<CollectionActivityResult> {
+  const response = await apiClient.get<unknown>(`/collections/${id}/activity`, {
+    params: { limit: params.limit },
+  });
+  return unwrap<CollectionActivityResult>(response.data);
 }
 
 export async function createCollection(

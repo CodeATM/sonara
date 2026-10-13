@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Layers, SearchX, LayoutList, LayoutGrid, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,16 +24,24 @@ const PAGE_SIZE = 10;
 
 interface CollectionItemsProps {
   tweets: TweetItem[];
-  collectionId: string;
+  activeTags?: string[];
+  onTagToggle?: (tag: string) => void;
+  onClearTags?: () => void;
 }
 
-export function CollectionItems({ tweets, collectionId }: CollectionItemsProps) {
+export function CollectionItems({
+  tweets,
+  activeTags = [],
+  onTagToggle,
+  onClearTags,
+}: CollectionItemsProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("recent");
-  const [activeTagFilters, setActiveTagFilters] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [page, setPage] = useState(1);
+
+  const activeTagFilters = activeTags;
 
   const allTags = useMemo(() => getUniqueTags(tweets), [tweets]);
 
@@ -49,6 +57,11 @@ export function CollectionItems({ tweets, collectionId }: CollectionItemsProps) 
   const safePage = Math.min(page, totalPages);
   const pagedTweets = filteredTweets.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
+  // Keep the page in range when a filter is toggled from the sidebar.
+  useEffect(() => {
+    setPage(1);
+  }, [activeTags]);
+
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     activeTagFilters.length > 0 ||
@@ -56,14 +69,12 @@ export function CollectionItems({ tweets, collectionId }: CollectionItemsProps) 
 
   const handleTagToggle = (tag: string) => {
     setPage(1);
-    setActiveTagFilters((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-    );
+    onTagToggle?.(tag);
   };
 
   const handleClearFilters = () => {
     setSearchQuery("");
-    setActiveTagFilters([]);
+    onClearTags?.();
     setSortOrder("recent");
     setPage(1);
   };

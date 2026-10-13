@@ -80,6 +80,16 @@ export default function CollectionDetailPage() {
     [collectionTweets]
   );
 
+  // Tag filter is owned here so the sidebar's "Popular Tags" and the tweet list
+  // stay in sync when a tag is clicked in either place.
+  const [activeTags, setActiveTags] = useState<string[]>([]);
+  const handleTagToggle = (tag: string) => {
+    setActiveTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+  const clearTags = () => setActiveTags([]);
+
   const collectionProjects = useMemo(
     () => (projectsData?.items ?? []).map(mapApiProjectToItem),
     [projectsData]
@@ -228,15 +238,19 @@ export default function CollectionDetailPage() {
 
           <CollectionItems
             tweets={collectionTweets}
-            collectionId={id}
+            activeTags={activeTags}
+            onTagToggle={handleTagToggle}
+            onClearTags={clearTags}
           />
         </main>
 
         {/* Sidebar — hidden below lg */}
         <div className="hidden lg:block w-64 xl:w-72 shrink-0">
           <CollectionSidebar
-            collection={collection}
             tweets={collectionTweets}
+            collectionId={id}
+            activeTags={activeTags}
+            onTagClick={handleTagToggle}
           />
         </div>
       </div>

@@ -18,7 +18,7 @@ export function mapApiTweetToItem(
   return {
     id: tweet.id,
     name: tweet.authorName,
-    handle: tweet.authorHandle,
+    handle: normalizeHandle(tweet.authorHandle),
     avatarUrl: tweet.authorAvatarUrl ?? undefined,
     content: tweet.text,
     collection: primaryCollectionName ?? "Unorganized",
@@ -70,6 +70,15 @@ export function mapItemToTweet(item: TweetItem): Tweet {
     tags: item.tags.map((name) => ({ id: name, name })),
     collectionIds: item.collectionId ? [item.collectionId] : [],
   };
+}
+
+/**
+ * The API stores handles with a leading `@` (the extension and validation
+ * require it), but the dashboard `TweetItem` convention omits it — components
+ * render `@{handle}`. Strip any leading `@` at the boundary.
+ */
+function normalizeHandle(handle: string): string {
+  return (handle ?? "").replace(/^@+/, "");
 }
 
 function inferMediaType(tweet: Tweet): TweetItem["mediaType"] {

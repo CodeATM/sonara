@@ -71,3 +71,22 @@ export interface CollectionDetailParams {
   cursor?: string;
   limit?: number;
 }
+
+/** `GET /api/collections/:id/activity` — audit-trail events for a collection. */
+export interface CollectionActivityEvent {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface CollectionActivityResult {
+  collectionId: string;
+  items: CollectionActivityEvent[];
+}
+
+export interface CollectionActivityParams {
+  limit?: number;
+}

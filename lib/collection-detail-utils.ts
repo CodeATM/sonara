@@ -108,3 +108,42 @@ export function formatRelativeTime(iso: string): string {
 export function formatCreatedDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
+
+// ─── Activity ────────────────────────────────────────────────────────────────
+
+/**
+ * Turns a raw audit action (e.g. `collection.tweet_added`) into a short,
+ * human-readable label for the Recent Activity feed. Tweet counts prefer the
+ * pre-computed `added`/`removed` metadata and fall back to the id list length.
+ */
+export function describeCollectionActivity(
+  action: string,
+  metadata: Record<string, unknown> = {}
+): string {
+  const count = (key: string): number => {
+    const value = metadata[key];
+    if (typeof value === "number") return value;
+    return Array.isArray(value) ? value.length : 0;
+  };
+
+  switch (action) {
+    case "collection.created":
+      return "Collection created";
+    case "collection.updated":
+      return "Collection details updated";
+    case "collection.deleted":
+      return "Collection deleted";
+    case "collection.tweet_added": {
+      const n = count("added") || count("tweetIds");
+      return n === 1 ? "1 tweet added" : `${n} tweets added`;
+    }
+    case "collection.tweet_removed": {
+      const n = count("removed") || count("tweetIds");
+      return n === 1 ? "1 tweet removed" : `${n} tweets removed`;
+    }
+    default:
+      return action
+        .replace(/[._]/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+}
